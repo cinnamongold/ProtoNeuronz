@@ -82,7 +82,7 @@ function pnzGraph(raw={}){
  }
  function get(s,rel=''){return [...(subjects.get(s)||[])].map(k=>edges.get(k)).filter(f=>f&&!f.superseded&&(!rel||f.rel===rel));}
  function opposite(f){return edges.get(key({...f,negative:!f.negative}));}
- function conflicting(f){const x=opposite(f);return !!x&&!x.superseded;}
+ function conflicting(f){const x=opposite(f);if(x&&!x.superseded)return true;if(!f.negative&&['before','above'].includes(f.rel)){const reverse=edges.get(key({subject:f.value,rel:f.rel,value:f.subject,negative:false}));return !!reverse&&!reverse.superseded;}return false;}
  function cleanRule(r){if(!r?.if||!r?.then)return null;const part=p=>({rel:norm(p.rel).slice(0,40),value:norm(p.value).slice(0,160),negative:!!p.negative});const a=part(r.if),b=part(r.then);if(!a.rel||!a.value||!b.rel||!b.value||rk(a)===rk(b))return null;return {id:JSON.stringify([a,b]),if:a,then:b,source:str(r.source,420),provenance:'user rule',verification:'reported rule',confidence:.55,at:str(r.at,40)||now()};}
  function putRule(r){rules.set(r.id,r);const k=rk(r.if);if(!ruleIndex.has(k))ruleIndex.set(k,new Set());ruleIndex.get(k).add(r.id);}
  function delRule(id){const r=rules.get(id);if(r){const a=ruleIndex.get(rk(r.if));a?.delete(id);if(!a?.size)ruleIndex.delete(rk(r.if));rules.delete(id);}}
@@ -93,6 +93,7 @@ function pnzGraph(raw={}){
   const direct=get(q.subject,q.rel),desired=q.kind==='yesno'?direct.filter(f=>f.value===q.value):direct;
   const conflict=fs=>({kind:'conflict',confidence:0,facts:fs,text:'I have conflicting reports: '+fs.slice(0,4).map(f=>'“'+f.source+'”').join(' / ')+'. Which is correct?'});
   if(desired.some(conflicting))return conflict(desired.filter(conflicting));
+ if(['before','above'].includes(q.rel)&&q.kind==='yesno'){const queue=[q.value],seen=new Set();let cycle=false;while(queue.length&&seen.size<64){if(!budget.trySpend(1))return {kind:'unknown',confidence:0,text:'The order cannot be checked within the current budget.',facts:[]};const x=queue.shift();if(x===q.subject){cycle=true;break;}if(seen.has(x))continue;seen.add(x);for(const f of get(x,q.rel))if(!f.negative&&!seen.has(f.value))queue.push(f.value);}if(cycle&&get(q.subject,q.rel).some(f=>!f.negative))return {kind:'conflict',confidence:0,text:'The reported ordering may be cyclic or reversed. I need more information.',facts:[]};}
   if(q.kind==='get'&&desired.length){const unique=new Set(desired.filter(f=>!f.negative).map(f=>f.value));if((['name','age','birthday','color','location','hometown','job','pronouns'].includes(q.rel)||q.rel?.startsWith('favorite '))&&unique.size>1)return conflict(desired);return {kind:'grounded',confidence:.65,facts:desired.slice(0,4),text:'You taught me: '+desired.slice(0,4).map(f=>'“'+f.source+'”').join('; ')+'.'};}
   if(q.kind==='yesno'&&desired.length){const f=desired[0];return {kind:'grounded',confidence:.65,facts:[f],text:(f.negative===!!q.negative?'Yes. ':'No. ')+'You taught me: “'+f.source+'”.'};}
   if(config.reasoning===false)return null;
@@ -100,7 +101,7 @@ function pnzGraph(raw={}){
   for(const f of get(q.subject)){if(conflicting(f)){blocked.add(JSON.stringify([f.rel,f.value]));continue;}const p={...f,dependencies:[key(f)],depth:0};proofs.set(rk(p),p);queue.push(p);}
   let truncated=false;
   while(queue.length&&proofs.size<64){if(!budget.trySpend(1)){truncated=true;break;}const p=queue.shift();if(p.depth>=4)continue;const candidates=[];
-   if(p.rel==='type'&&!p.negative)for(const f of get(p.value,'type'))if(!f.negative&&!conflicting(f))candidates.push({rel:'type',value:f.value,negative:false,dependencies:[...p.dependencies,key(f)],confidence:Math.min(p.confidence,f.confidence)*.9,rule:'category'});
+   if(['type','before','above'].includes(p.rel)&&!p.negative)for(const f of get(p.value,p.rel))if(!f.negative&&!conflicting(f))candidates.push({rel:p.rel,value:f.value,negative:false,dependencies:[...p.dependencies,key(f)],confidence:Math.min(p.confidence,f.confidence)*.9,rule:p.rel==='type'?'category':'ordered relation'});
    for(const id of ruleIndex.get(rk(p))||[]){const r=rules.get(id);candidates.push({...r.then,dependencies:[...p.dependencies,'rule:'+id],confidence:Math.min(p.confidence,r.confidence)*.9,rule:'taught rule'});}
    for(const c of candidates){if(proofs.has(rk(c))||blocked.has(JSON.stringify([c.rel,c.value]))||c.value===q.subject)continue;if(proofs.size>=64){truncated=true;break;}const v={...c,subject:q.subject,depth:p.depth+1,verification:'inferred'};proofs.set(rk(v),v);queue.push(v);}
   }

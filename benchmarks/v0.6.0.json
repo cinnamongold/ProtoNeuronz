@@ -1,0 +1,58 @@
+{
+  "release": "0.6.0",
+  "validation_environment": "JavaScript tool environment, Date.now millisecond clock; worker/DOM/model simulations. No actual pretrained model inference or representative device profiling.",
+  "checks": 642,
+  "groups": {
+    "smoke": 95,
+    "modal": 41,
+    "learning": 24,
+    "direct_dialogue": 39,
+    "mocked_dialogue_worker": 35,
+    "mocked_cognitive_worker": 50,
+    "mocked_foundation_worker": 102,
+    "mocked_language_module": 7,
+    "cognitive": 215,
+    "development": 34
+  },
+  "development": {
+    "parameters": 3136,
+    "heldOut": {
+      "before": 4,
+      "after": 29,
+      "adapted": 30,
+      "extended": 30,
+      "total": 32
+    },
+    "curriculum": {
+      "before": 8,
+      "after": 72,
+      "total": 74
+    },
+    "practice": {
+      "correct": 64,
+      "total": 64
+    },
+    "nextClassifiedActPrediction": {
+      "correct": 252,
+      "total": 257,
+      "scope": "repeated synthetic sequence, not human-labeled future intent"
+    },
+    "serializedBytes": 117557,
+    "latency": {
+      "p50Ms": 0,
+      "p95Ms": 1,
+      "maxMs": 1,
+      "scope": "sparse decision only; coarse timer"
+    }
+  },
+  "casualRetentionComparison": {
+    "messages": 12,
+    "v05NewFacts": 6,
+    "v06NewFacts": 0
+  },
+  "notes": [
+    "The 135M language component is not included in these parameter, memory or latency metrics.",
+    "The real WASM and language-worker mock integration suites are configured in CI; actual language assets were unavailable in this environment.",
+    "The benchmark measures narrow generated tasks and authored held-out intent examples, not frontier or human intelligence."
+  ]
+}
