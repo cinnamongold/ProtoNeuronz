@@ -4,7 +4,7 @@ An experiment in growing an artificial brain from scratch, inspired by [R74n's P
 
 ProtoNeuronz starts without a vocabulary, pretrained knowledge or a predefined personality. It learns through interaction with a simulated network of neurons that fire, adapt and reorganize over time. The interesting part is seeing what happens when two brains develop under completely different circumstances.
 
-## Current version: v0.2.1
+## Current version: v0.3.0
 
 [Open ProtoNeuronz](https://cinnamongold.github.io/ProtoNeuronz/)
 
@@ -74,3 +74,12 @@ Everything runs within a software environment, without physical embodiment or au
 ## Smoke tests
 
 Run `node tests/smoke.mjs` from the repository root. The checks cover JavaScript syntax, interface bindings, capability gating, indexed memory retrieval and save compatibility using a simulated worker environment. They do not replace real-browser or physical-device testing. The refraction and transitions are web implementations inspired by iOS, not Apple's native rendering engine.
+
+
+## v0.3.0: developing memory
+
+This release adds a bounded semantic claim store with source-linked recall, explicit-negation conflict detection, curiosity questions, recombined dream fragments kept separate from factual memories, adaptive functional readout groups, and experience/feedback-dependent response sampling. These are programmed learning mechanisms, not evidence of consciousness or autonomous general reasoning. Claim extraction is deliberately limited to simple statements; it is not a general fact checker. All processing stays local. Full `.pnb` backups include conversations, logs, neural state, vocabulary, and discoveries; keep them private. Restore validates the backup and rolls back if persistence fails. Existing v0.1 saves migrate without changing the binary state format.
+
+The glass UI now uses a narrow magnified rim around actual background conversation content rather than a noisy displacement field. Graph updates are suspended when the brain sheet is closed, and mobile uses a lower adaptive compute budget.
+
+Run `node tests/smoke.mjs` and `node tests/cognition.mjs` for regression checks. The cognition test exercises the actual embedded WebAssembly binary under Node. Physical iOS testing is still needed.
