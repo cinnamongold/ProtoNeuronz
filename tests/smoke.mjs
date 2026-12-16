@@ -15,8 +15,8 @@ function validate(s){
  let checks=0;const ok=(v,n)=>{if(!v)throw Error(n);checks++;};
  e={ticks:()=>12,state_size:()=>32,state_ptr:()=>0,memory:{buffer:new ArrayBuffer(32)},validate:()=>true,count:()=>160,set_cap:()=>{}};
  ok(CAPABILITIES.length===20,'twenty capabilities');ok(unlocked.length===0,'new brain locked');
- vocab=Array.from({length:120},(_,i)=>({t:'word'+i,n:1,b:0,w:new Float32Array(F)}));experience=2;discover(true);ok(unlocked.length===0,'experience gate');
- experience=80;const large=vocab;vocab=[];discover();ok(unlocked.length===0,'vocabulary gate');vocab=large;discover(true);ok(unlocked.length===20,'unlock milestones');
+ vocab=Array.from({length:120},(_,i)=>({t:'word'+i,n:1,b:0,w:new Float32Array(F)}));experience=2;discover(true);ok(unlocked.length===0,'no evidence');
+ experience=80;const large=vocab;vocab=[];discover();ok(unlocked.length===0,'counts alone do not unlock');vocab=large;discover(true);ok(unlocked.length===0,'vocabulary alone does not unlock');unlocked=CAPABILITIES.map(c=>c[0]);
  const count=logs.length;discover(true);ok(logs.length===count,'no duplicate events');
  memories=[{ts:['hello','blue','world','?'],at:'2026-12-15',replays:1},{ts:['hello','green','world'],at:'2026-12-15',replays:0}];lastContext=['hello'];vocab.push({t:'hello',n:2,b:0,w:new Float32Array(F)});
  for(const [id] of CAPABILITIES)for(const query of ['hello blue','','absent']){const result=capabilityResult(id,query,{memories,vocab,logs,lastContext,tokens,lookup:lookupEpisodes});ok(Array.isArray(result)&&result.length>0&&result.every(x=>typeof x==='string'),'query '+id);}

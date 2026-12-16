@@ -4,7 +4,7 @@ An experiment in growing an artificial brain from scratch, inspired by [R74n's P
 
 ProtoNeuronz starts without a vocabulary, pretrained knowledge or a predefined personality. It learns through interaction with a simulated network of neurons that fire, adapt and reorganize over time. The interesting part is seeing what happens when two brains develop under completely different circumstances.
 
-## Current version: v0.3.2
+## Current version: v0.4.0
 
 [Open ProtoNeuronz](https://cinnamongold.github.io/ProtoNeuronz/)
 
@@ -32,7 +32,7 @@ The simulation runs locally through WebAssembly in a dedicated Web Worker. No ex
 
 The current engine uses C compiled to WebAssembly, with an experimental, unvalidated Rust implementation included in the prototype source.
 
-Language is learned through an adaptive readout of neural activity and previous interactions. Expect repetition, nonsense and unpredictable responses, particularly during early development.
+The adaptive neural readout still learns to predict tokens. Since v0.4.0, normal conversation uses a separate, local relational-memory readout to answer grounded questions, follow context, and learn explicit corrections. This is a limited hybrid architecture, not emergent general intelligence or a pretrained language model.
 
 ## Running it
 
@@ -99,3 +99,12 @@ The chat now includes a learning activity ticker, based on recorded vocabulary a
 The app checks `version.json` at startup and every five minutes while visible, and offers a save-first download and refresh when a newer release is available. Update prompts wait until a lesson ends. The new HTML release marker must match or exceed the offered version before navigation. Keep `version.json`, `APP_RELEASE`, the `pn-release` meta tag and visible release label synchronized for every future deployment. No conversations or neural data are sent during update checks.
 
 Tests: `node tests/learning.mjs`, `node tests/modals.mjs` and `node tests/smoke.mjs`.
+
+
+### v0.4.0: grounded dialogue
+
+Teach simple relationships in normal sentences, then ask questions using different supported phrasings. Explicit corrections (`actually, ...`) can supersede a previous claim; contradictory claims otherwise remain visible. If the organism cannot answer, `answer: ...` teaches a response to the preceding question; `teach: question => answer` creates a reusable dialogue example. Typed category relationships support bounded multi-step inference. The retained knowledge store is independent of the rotating episode buffer and included in existing-format `.pnb` backups. It stores user-provided information, not independently verified facts.
+
+New skills unlock from observed retrieval, relationship, replay and held-out sequence evidence instead of experience/vocabulary counts alone. Existing unlocked skills are preserved. The Lab reports relational recall, leave-one-episode-out sequence prediction, and a rolling sample of pre-update neural next-token accuracy. These measures are separate and are not general reasoning benchmarks. The neural sampler is no longer used as the default conversational reply. Neural growth and replay intensity are more conservative.
+
+Run `node tests/dialogue.mjs` for the new dialogue and real WASM integration suite, alongside `node tests/smoke.mjs`, `node tests/learning.mjs`, `node tests/modals.mjs` and `node tests/cognition.mjs`. The dialogue parser supports limited English constructions and exact explicitly taught question/answer pairs; no general natural language comprehension or factual verification is implied.
