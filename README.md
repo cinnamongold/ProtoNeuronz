@@ -83,3 +83,7 @@ This release adds a bounded semantic claim store with source-linked recall, expl
 The glass UI now uses a narrow magnified rim around actual background conversation content rather than a noisy displacement field. Graph updates are suspended when the brain sheet is closed, and mobile uses a lower adaptive compute budget.
 
 Run `node tests/smoke.mjs` and `node tests/cognition.mjs` for regression checks. The cognition test exercises the actual embedded WebAssembly binary under Node. Physical iOS testing is still needed.
+
+### Rust port
+
+`src/lib.rs` contains the experimental Rust core. Build it with `rustup target add wasm32-unknown-unknown` followed by `cargo build --release --target wasm32-unknown-unknown`, then run `node tests/rust-compat.mjs`. The compatibility test checks the exported ABI, stress integrity, memory size stability, and two-way binary save transfer. The website continues to use the C-built engine until the Rust build is verified.
