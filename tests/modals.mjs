@@ -31,7 +31,7 @@ async function testModal(html){
  const stats=Object.fromEntries(['neurons','synapses','vocab','ticks','spikes','births','pruned','replays','logEntries','experiences','droppedLogs','dopamine','loss','stepMs','wasmBytes'].map(k=>[k,0]));Object.assign(stats,{neurons:160,synapses:1920,mode:'awake',cap:256,storage:'indexedDB',cognition:{facts:3,questions:1,dreams:1,contradictions:0,traits:{curiosity:.5,exploration:.4,confidence:.6},regions:['language','memory','attention','prediction'].map(name=>({name,activity:.2,neurons:40,gain:1}))}});
  const lens=els.get('bottomBar').querySelector('.lens').querySelector('.lens-copy'),app=els.get('app');
  api.receive({type:'ready',chat:[],stats});ok(!els.get('send').disabled,'startup');
- api.receive({type:'chat',message:{role:'user',text:'hello'}});api.updateLenses();ok(lens.children.length>0,'composer still refracts chat');
+ api.receive({type:'chat',message:{role:'user',text:'hello'}});api.updateLenses();ok(lens.children.length===0,'flat composer avoids duplicating chat');
  api.receive({type:'capabilities',items:[]});ok(els.get('openDiscoveries').hidden,'locked state');
  api.receive({type:'capabilities',items:[{id:'lexicon',title:'Lexicon'}]});ok(!els.get('openDiscoveries').hidden&&els.get('discoveryCount').textContent==='1','skills count');
  const list=els.get('discoveryList'),button=list.children[0];api.receive({type:'capabilities',items:[{id:'lexicon',title:'Lexicon'}]});ok(list.children[0]===button,'unchanged skills not rebuilt');
@@ -41,7 +41,7 @@ async function testModal(html){
  button.onclick();ok(posts.at(-1).type==='capability'&&button['aria-pressed']==='true','skill selection');
  api.receive({type:'capability_result',id:'lexicon',rows:['hello']});ok(els.get('discoveryResult').children.length===1,'skill result');
  els.get('skillsDialog').close();ok(!app.classList.contains('modal-open'),'modal resumes chat');
- api.updateLenses();ok(lens.children.length>0,'refraction resumes');
+ api.updateLenses();ok(lens.children.length===0,'no duplicate chat after closing sheet');
  els.get('openLab').onclick();ok(els.get('traits').children.length===3,'lab populated');
  const traits=els.get('traits'),row=traits.children[0],replacements=traits.replacements;
  stats.cognition.traits.curiosity=.6;api.receive({type:'stats',stats});ok(traits.children[0]===row&&traits.replacements===replacements,'stable lab nodes');

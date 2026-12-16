@@ -1,8 +1,17 @@
 // Ratios are reversible, causal paths are directional and only suggest possibilities.
 const initialUnits=['1 minute = 60 seconds','1 hour = 60 minutes','1 day = 24 hours','1 week = 7 days','1 meter = 100 centimeters','1 kilometer = 1000 meters','1 centimeter = 10 millimeters','1 kilogram = 1000 grams','1 gram = 1000 milligrams','1 liter = 1000 milliliters','1 foot = 12 inches','1 yard = 3 feet','1 mile = 5280 feet','1 inch = 2.54 centimeters'];
 const publicTopics=new Set('photosynthesis gravity entropy evolution electricity magnetism relativity friction inertia water oxygen hydrogen nitrogen carbon gold iron mercury venus earth mars jupiter saturn neptune uranus sun moon tides astronomy biology chemistry physics mathematics algebra calculus geometry democracy economics inflation philosophy neuroscience memory neurons mitochondria dna rna osmosis diffusion ecosystems biodiversity respiration volcanoes earthquakes tectonics glaciers electricity thermodynamics light sound energy waves radiation atoms molecules proteins cells electricity superconductivity quantum mechanics'.split(' ').concat(['black holes','climate change','solar energy','tidal acceleration','quantum mechanics','natural selection','plate tectonics','the solar system']));
-let measures=[],unitIndex=new Map(),trace=[],autoTopics=false;
-function unit(s){return (s==='boxes'?'box':s==='feet'?'foot':s==='inches'?'inch':s.replace(/([^s])s$/,'$1'))}
+let lastScale=null,measures=[],unitIndex=new Map(),trace=[],autoTopics=false;
+function unit(s){
+ if(s==='feet')return 'foot'
+ if(s==='inches'||s==='boxes')return s.slice(0,-2)
+ return /(?:ss|us|is|gas)$/.test(s)?s:s.replace(/s$/,'')
+}
+function quantity(n,name){
+ const many=Math.abs(n)!==1
+ const noun=!many?name:name==='foot'?'feet':/x$|ch$|ss$/.test(name)?name+'es':name+'s'
+ return n+' '+noun
+}
 function ratio(s){
  const m=s.match(/^(\d{1,9}(?:\.\d{1,8})?) ([a-z]{2,30}) (?:=|equals?|is) (\d{1,9}(?:\.\d{1,8})?) ([a-z]{2,30})$/);
  if(!m||+m[1]<=0||+m[3]<=0||unit(m[2])===unit(m[4]))return;
@@ -18,7 +27,7 @@ function reindex(){
  }
 }
 function restoreMeasures(rows){
- autoTopics=false;trace=[];
+ lastScale=null;autoTopics=false;trace=[];
  measures=initialUnits.map(source=>({...ratio(source),base:true}));
  if(Array.isArray(rows))for(const row of rows){
   const e=typeof row?.source==='string'&&ratio(row.source);
@@ -40,12 +49,19 @@ function conversion(a,b,n){
   }
  }
  const hit=seen.get(b);
- if(!hit||!Number.isFinite(hit.v*n))return {kind:'unknown',text:'I don’t know how '+a+' relates to '+b+'.'};
+ if(!hit||!Number.isFinite(hit.v*n)||!Number.isFinite(n))return {kind:'unknown',text:'I don’t know how '+a+' relates to '+b+'.'};
  trace=hit.path;
- return {kind:'inference',text:n+' '+a+' → '+Number((hit.v*n).toPrecision(12))+' '+b+'\n'+trace.join(' · ')};
+ lastScale={a,b,n};
+ return {kind:'inference',text:quantity(n,a)+' → '+quantity(Number((hit.v*n).toPrecision(12)),b)+'\n'+trace.join(' · ')};
 }
 function transfer(raw,all){
  const s=raw.trim().toLowerCase().replace(/[?.!]+$/,'').replace(/\s+/g,' ');
+ const prev=lastScale;
+ if(!/^(why|how do you know|explain that)$/.test(s))lastScale=null;
+ const again=s.match(/^(?:and|what about|how about) (\d{1,10}(?:\.\d{1,8})?)(?: ([a-z]+))?$/)
+ if(prev&&again&&(!again[2]||unit(again[2])===prev.a))return conversion(prev.a,prev.b,+again[1])
+ const change=s.match(/^(?:and |what about )?(?:in|to) ([a-z]+)$/)
+ if(prev&&change)return conversion(prev.a,unit(change[1]),prev.n)
  const fix=/^(?:actually|correction)[:,]? /.test(s);
  const e=ratio(s.replace(/^(?:actually|correction)[:,]? /,''));
  if(e){
@@ -53,7 +69,7 @@ function transfer(raw,all){
   if(fix)for(const x of pair)if(!x.base)x.old=true;
   if(!pair.some(x=>!x.old&&x.source===e.source))measures.push({...e,at:new Date().toISOString()});
   reindex();
-  const check=conversion(e.a,e.b,1);
+  const check=conversion(e.a,e.b,1);lastScale=null;
   trace=[e.source];
   if(check.kind==='conflict')return check;
   return {kind:'teaching',text:e.source};
@@ -98,6 +114,7 @@ function inspectMemory(){
 }
 async function integrate(text){
  const explicit=researchIntent(text);
+ if(explicit)lastScale=null;
  const follow=/^(why|how do you know|explain that)[?.!]*$/i.test(text);
  if(!follow)trace=[];
  let result=explicit?await researchPublic(explicit):cachedResearch(text)||transfer(text,activeFacts())||cognitiveDialogue(text);
@@ -111,6 +128,6 @@ async function integrate(text){
  if(result.facts?.length)trace=result.facts.map(f=>f.source||[f.subject,f.rel,f.value].join(' ')).filter(Boolean);
  else if(result.kind==='research')trace=result.text.split('\n').filter(x=>x.startsWith('https://'));
  else if(!trace.length||follow&&result.kind!=='grounded')trace=[];
- send('pathway',{kind:result.kind,labels:trace.length?trace.slice(0,12):[text.slice(0,72)],memory:inspectMemory()});
+ send('pathway',{kind:result.kind,labels:trace.length?trace.slice(0,12):[text.slice(0,72)],summary:result.text?.split('\n')[0]?.slice(0,140)});
  return result;
 }

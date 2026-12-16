@@ -55,3 +55,11 @@ body,html,main#app{background:var(--ink);width:100%;color:#f4f3f7}
  #cortex{height:min(70vw,39vh)}
 }
 @media(max-height:510px){#welcome{justify-content:flex-start;padding-bottom:12px}#cortex{height:28vh}#intro h2{font-size:22px;margin:0 0 10px}}
+.bar-inner{width:100%}
+#app .chatbar .round{flex-shrink:0}
+#app .contact h1{white-space:nowrap}
+#eventName{text-transform:none}
+#eventName:first-letter{text-transform:uppercase}
+#app .bottom-bar{overflow:visible}
+#app .sheet .glass{box-shadow:none;background:#202027}
+@media(max-width:350px){#app .chatbar .round{width:35px;height:35px}.contact .brand-icon{width:30px;height:30px}}

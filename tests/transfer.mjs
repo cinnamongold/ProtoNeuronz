@@ -15,6 +15,7 @@ for(let i=1;i<=80;i++){
  assert.equal(transfer('convert '+n+' zips to motes').text.split(' → ')[1].split(' ')[0],String(n*a*b))
  assert.ok(transfer('how many zips in '+(n*a*b)+' motes?').text.includes('→ '+n+' '))
 }
+assert.match(transfer('what about 14094?').text,/→ 2 zips/);
 transfer('1 zip = 2 blips')
 assert.equal(transfer('1 zip to motes').kind,'conflict')
 transfer('actually, 1 zip = 4 blips')

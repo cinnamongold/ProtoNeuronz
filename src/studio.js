@@ -1,16 +1,16 @@
-let mapOpen=false,operation=null,records={},yaw=-.37,tilt=.22,cloud
+let mapOpen=false,operation=null,records={},yaw=-.16,tilt=.15,cloud
 const surface=$('cortex')
 function resetMap(n){
  mapOpen=false;operation=null;records={};$('welcome').hidden=!!n
  $('mapButton').setAttribute('aria-pressed','false')
  $('intro').hidden=false;$('mapInfo').hidden=true
- $('webToggle').textContent='Wikipedia · Off'
+ $('researchAllowed').checked=false;$('webToggle').textContent='Wikipedia · Off'
  if(!n)requestAnimationFrame(paint)
 }
 function receiveMap(m){
- records=m.memory
+ if(m.memory)records=m.memory
  if(m.kind)operation=m
- if($('memoryDialog').open)listMemory()
+ if($('memoryDialog').open){if(m.memory)listMemory();else post('memory_view')}
  if(mapOpen)paint()
 }
 function listMemory(){
@@ -72,7 +72,7 @@ function geometry(){
    const fold=1-Math.exp(-14*(sqrt(e)-sqrt(d)))
    const groove=Math.exp(-((y+.18-.23*x-.06*sin(7*x))**2)*430)*Math.min(1,Math.max(0,1.4+x*3))
    const f=.9+.11*fold-.095*groove
-   pts.push([x*f,y*f,side*(z*f+.018),(.14+.86*fold)*(1-.83*groove),rand()])
+   pts.push([x*f,y*f,side*(z*f+.018),(.04+.96*fold**1.25)*(1-.83*groove),rand()])
   }
   for(let i=0;i<3800;i++){
    const v=2*rand()-1,t=rand()*6.283,r=sqrt(1-v*v),ridge=.5+.45*cos(43*v+sin(t*3))
@@ -91,19 +91,18 @@ function paint(){
  const g=surface.getContext('2d'),d=Math.min(devicePixelRatio||1,2)
  const w=surface.width=surface.clientWidth*d,h=surface.height=surface.clientHeight*d
  const scale=Math.min(w/2.65,h/2.14),ca=Math.cos(yaw),sa=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt)
- const palette=Array.from({length:48},(_,i)=>'rgba('+(134+2*i)+','+(114+2.5*i)+',255,'+(.045+i*.017)+')')
- const anchors=[]
+ const palette=Array.from({length:48},(_,i)=>'rgba('+(134+2*i)+','+(114+2.5*i)+',255,'+(.009+i*.019)+')')
+
  for(let i=0;i<cloud.length;i++){
   const [x,y,z,fold,noise]=cloud[i],u=z*ca-x*sa,depth=u*ct+y*st
   const px=w*.5+(x*ca+z*sa)*scale,py=h*.45-(y*ct-u*st)*scale
-  const light=(.62+.37*depth+.24*y-.12*x)*fold
-  const size=(.55+noise*.97)*scale/162
+  const light=(.76+.42*depth+.24*y-.12*x)*fold*(depth<-.1?.12:1)
+  const size=(.65+noise*1.15)*scale/162
   g.fillStyle=palette[Math.max(0,Math.min(47,Math.floor(light*47)))]
   g.fillRect(px,py,size,size)
-  if(i%37===0&&depth>.35&&fold>.55)anchors.push([px,py])
  }
  if(!mapOpen)return
- $('eventName').textContent=operation?.kind||'No activity yet'
+ $('eventName').textContent=operation?.summary?.includes('→')?operation.summary:operation?.kind||'No activity yet'
  $('evidence').textContent=operation?.labels.join('\n')||'Send a message to see the next operation.'
  if(!operation)return
  const path=operation.labels.map(s=>{
@@ -126,4 +125,4 @@ surface.onpointermove=e=>{if(drag){rotate((e.clientX-drag.clientX)*.01,(e.client
 surface.onlostpointercapture=()=>drag=null
 surface.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();rotate(e.key==='ArrowRight'?.14:e.key==='ArrowLeft'?-.14:0,e.key==='ArrowUp'?-.14:e.key==='ArrowDown'?.14:0)}}
 new ResizeObserver(paint).observe(surface)
-if(document.querySelector('.lens')?.classList?.contains('lens'))chatLens.hidden=true
+if(chatLens)chatLens.hidden=true
