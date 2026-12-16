@@ -4,7 +4,7 @@ An experiment in growing an artificial brain from scratch, inspired by [R74n's P
 
 ProtoNeuronz starts without a vocabulary, pretrained knowledge or a predefined personality. It learns through interaction with a simulated network of neurons that fire, adapt and reorganize over time. The interesting part is seeing what happens when two brains develop under completely different circumstances.
 
-## Current version: v0.3.1
+## Current version: v0.3.2
 
 [Open ProtoNeuronz](https://cinnamongold.github.io/ProtoNeuronz/)
 
@@ -91,3 +91,11 @@ Run `node tests/smoke.mjs` and `node tests/cognition.mjs` for regression checks.
 ### v0.3.1
 
 Unlocked skills now have their own sheet. Modal rendering uses lightweight glass styling without live backdrop blur or duplicate conversation layers. The navbar no longer overlays cloned chat content. Closed panels skip metric updates, and graph packets slow down when activity animation is off. Run `node tests/modals.mjs` for simulated menu and rendering-lifecycle checks.
+
+### v0.3.2
+
+The chat now includes a learning activity ticker, based on recorded vocabulary acquisition, semantic memory and measured synapse changes. Tap the ticker to expand it. Learning sessions are four guided exchanges chosen from observed gaps in vocabulary exposure, simple concepts, associations, prediction and recall. Exercises are template-generated from local memories; matching examples do not establish mastery. Sessions and practice counters survive refreshes and full brain backups.
+
+The app checks `version.json` at startup and every five minutes while visible, and offers a save-first download and refresh when a newer release is available. Update prompts wait until a lesson ends. The new HTML release marker must match or exceed the offered version before navigation. Keep `version.json`, `APP_RELEASE`, the `pn-release` meta tag and visible release label synchronized for every future deployment. No conversations or neural data are sent during update checks.
+
+Tests: `node tests/learning.mjs`, `node tests/modals.mjs` and `node tests/smoke.mjs`.

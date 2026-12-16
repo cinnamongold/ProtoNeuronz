@@ -13,17 +13,20 @@ async function testModal(html){
   getContext(){return new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:(()=>{})});}
  }
  const ids=[...html.slice(0,html.indexOf('<script>')).matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]),els=new Map(ids.map(id=>[id,new El(id)])),dialogs=['brainDialog','labDialog','skillsDialog'].map(id=>els.get(id)),root=new El(),frames=new Map(),posts=[];let frame=0;
- els.get('cap').options=[{value:'256'},{value:'512'},{value:'768'}];els.get('openDiscoveries').hidden=true;
+ els.get('cap').options=[{value:'256'},{value:'512'},{value:'768'}];els.get('openDiscoveries').hidden=true;els.get('updateNotice').hidden=true;
  const document={getElementById:id=>els.get(id),querySelectorAll:q=>q==='dialog'?dialogs:[],querySelector:()=>els.get('app'),createElement:()=>new El(),createTextNode:t=>({textContent:t,cloneNode(){return this;}}),documentElement:root,addEventListener(){},hidden:false};
  const window={innerHeight:800,visualViewport:{height:800,offsetTop:0,addEventListener(){}},addEventListener(){}};
  class Observer{constructor(fn){this.fn=fn;}observe(){}}
- class Worker{postMessage(m){posts.push(m);}}
- const URL={createObjectURL:()=>'blob:test',revokeObjectURL(){}};
+ class Worker{postMessage(m){posts.push(m);if(m.type==='refresh_save'){saveRequests++;this.onmessage({data:{type:'refresh_saved',id:m.id,ok:true}});}}}
+ let serverRelease='0.3.2',servedBuild='0.3.2',failFetch=false,navigation='',saveRequests=0;
+ const location={href:'https://example.org/ProtoNeuronz/',replace:u=>{navigation=u;}};
+ const URL=class {constructor(path,base){this.href=path==='./version.json'?base+'version.json':path;this.searchParams={set:(k,v)=>{this.href+=(this.href.includes('?')?'&':'?')+k+'='+v;}}}static createObjectURL(){return 'blob:test';}static revokeObjectURL(){}};
+ const fetch=async(u,o)=>{if(o.cache!=='no-store')throw Error('cache policy');if(failFetch)throw Error('offline');return {ok:true,json:async()=>({version:serverRelease}),text:async()=>'<meta name="pn-release" content="'+servedBuild+'">'};};
  const raf=fn=>{frames.set(++frame,fn);return frame;},cancel=id=>frames.delete(id);
- const params=['document','window','ResizeObserver','MutationObserver','requestAnimationFrame','cancelAnimationFrame','matchMedia','Worker','URL','Blob','atob','devicePixelRatio','Option','performance','navigator','confirm'];
+ const params=['document','window','ResizeObserver','MutationObserver','requestAnimationFrame','cancelAnimationFrame','matchMedia','Worker','URL','Blob','atob','devicePixelRatio','Option','performance','navigator','confirm','location','fetch','setInterval','clearInterval','setTimeout','clearTimeout'];
  const js=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'));
- const run=new Function(...params,js+"\nreturn {receive:m=>worker.onmessage({data:m}),layoutViewport,updateLenses,scheduleLens,openSheet,renderMsg,draw};");
- const api=run(document,window,Observer,Observer,raf,cancel,()=>({matches:false,addEventListener(){}}),Worker,URL,class {},()=>'',2,class {constructor(t,v){this.value=v;}},{now:()=>1000},{hardwareConcurrency:4},()=>true);
+ const run=new Function(...params,js+"\nreturn {receive:m=>worker.onmessage({data:m}),layoutViewport,updateLenses,scheduleLens,openSheet,renderMsg,draw,checkUpdate,isNewerRelease,hardRefresh,readRelease};");
+ const api=run(document,window,Observer,Observer,raf,cancel,()=>({matches:false,addEventListener(){}}),Worker,URL,class {},()=>'',2,class {constructor(t,v){this.value=v;}},{now:()=>1000},{hardwareConcurrency:4},()=>true,location,fetch,()=>1,()=>{},()=>1,()=>{});
  let checks=0;const ok=(x,n)=>{if(!x)throw Error(n);checks++;};
  const stats=Object.fromEntries(['neurons','synapses','vocab','ticks','spikes','births','pruned','replays','logEntries','experiences','droppedLogs','dopamine','loss','stepMs','wasmBytes'].map(k=>[k,0]));Object.assign(stats,{neurons:160,synapses:1920,mode:'awake',cap:256,storage:'indexedDB',cognition:{facts:3,questions:1,dreams:1,contradictions:0,traits:{curiosity:.5,exploration:.4,confidence:.6},regions:['language','memory','attention','prediction'].map(name=>({name,activity:.2,neurons:40,gain:1}))}});
  const lens=els.get('bottomBar').querySelector('.lens').querySelector('.lens-copy'),app=els.get('app');
@@ -53,6 +56,22 @@ async function testModal(html){
  const markup=html.slice(0,html.indexOf('<script>'));ok((markup.match(/class="lens"/g)||[]).length===1,'only composer lens remains');
  ok(!markup.match(/<header class="chatbar[^>]*>\s*<div class="lens"/),'navbar has no duplicate content');
  ok(markup.includes('.sheet::backdrop{background:#05060a91;backdrop-filter:none'),'no live modal backdrop blur');
+ await Promise.resolve();await Promise.resolve();await Promise.resolve();
+ ok(els.get('updateNotice').hidden,'no update on same version');
+ ok(api.isNewerRelease('0.3.10','0.3.2')&&!api.isNewerRelease('0.2.9','0.3.2')&&!api.isNewerRelease('junk'),'numeric release comparison');
+ ok(api.readRelease('<meta name="pn-release" content="0.3.10">')==='0.3.10','published HTML release');
+ api.receive({type:'learning_notice',text:'New word: sky · 12 weights adapted'});ok(els.get('tickerText').textContent.includes('12 weights adapted'),'ticker text');
+ els.get('learningTicker').onclick();ok(els.get('learningStrip').classList.contains('expanded'),'ticker expands');els.get('learningTicker').onclick();ok(!els.get('learningStrip').classList.contains('expanded'),'ticker collapses');
+ els.get('learningSession').onclick();ok(posts.at(-1).type==='lesson_start'&&els.get('learningSession').disabled,'start request');
+ api.receive({type:'teaching_state',state:{active:true,step:1,total:4,topic:'Vocabulary'}});ok(els.get('learningSession').textContent==='End lesson 1/4','active session');
+ serverRelease='0.3.10';await api.checkUpdate(true);ok(els.get('updateNotice').hidden,'update deferred during lesson');
+ els.get('learningSession').onclick();ok(posts.at(-1).type==='lesson_stop','end request');
+ api.receive({type:'teaching_state',state:{active:false,step:0,total:4}});ok(!els.get('updateNotice').hidden&&els.get('updateText').textContent==='v0.3.10 available','update offered after lesson');
+ els.get('laterUpdate').onclick();ok(els.get('updateNotice').hidden,'dismiss update');
+ serverRelease='0.3.11';await api.checkUpdate(true);ok(!els.get('updateNotice').hidden,'newer release offered');
+ servedBuild='0.3.2';await api.hardRefresh('0.3.11');ok(!navigation&&saveRequests===0,'stale deploy prevents update');
+ servedBuild='0.3.11';failFetch=true;await api.hardRefresh('0.3.11');ok(!navigation&&saveRequests===0,'offline prevents update');
+ failFetch=false;await api.hardRefresh('0.3.11');ok(navigation.includes('_refresh=')&&saveRequests===1,'save before refresh: '+els.get('error').textContent);
  return {checks};
 }
 console.log(await testModal(readFileSync(new URL('../index.html',import.meta.url),'utf8')));
