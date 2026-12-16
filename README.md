@@ -4,11 +4,11 @@ An experiment in growing an artificial brain from scratch, inspired by [R74n's P
 
 ProtoNeuronz starts without a vocabulary, pretrained knowledge or a predefined personality. It learns through interaction with a simulated network of neurons that fire, adapt and reorganize over time. The interesting part is seeing what happens when two brains develop under completely different circumstances.
 
-## Current version: v0.2.0
+## Current version: v0.2.1
 
 [Open ProtoNeuronz](https://cinnamongold.github.io/ProtoNeuronz/)
 
-This version puts the conversation first. The brain visualization and diagnostic controls live in separate sheets, the composer adapts to mobile keyboards, and the glass controls use a displaced rendering of the actual conversation beneath them. There are also new capabilities that become available as the organism learns. Discover them through normal interaction; the specific milestones aren't listed here.
+This version adds the glass neuron branding, browser icon and home-screen app manifest. The conversation remains the main screen. The brain visualization and diagnostic controls live in separate sheets, the composer adapts to mobile keyboards, and the glass controls use a displaced rendering of the actual conversation beneath them. There are also new capabilities that become available as the organism learns. Discover them through normal interaction; the specific milestones aren't listed here.
 
 The capabilities are programmed algorithms activated by learning milestones, rather than evidence of emergent general intelligence. Retrieval uses only local learned material, and no external web search or autonomous network tools are enabled. Existing v0.1 saves remain compatible.
 
