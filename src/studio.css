@@ -63,3 +63,8 @@ body,html,main#app{background:var(--ink);width:100%;color:#f4f3f7}
 #app .bottom-bar{overflow:visible}
 #app .sheet .glass{box-shadow:none;background:#202027}
 @media(max-width:350px){#app .chatbar .round{width:35px;height:35px}.contact .brand-icon{width:30px;height:30px}}
+#filterMemory{display:block;width:100%;min-height:44px;background:#28282f;color:white;border:1px solid #ffffff12;border-radius:13px;padding:9px 13px;font-size:16px;outline-offset:2px}
+#filterMemory:focus{outline:2px solid #b9afff90}
+#memoryDialog{min-height:50vh}
+#memoryDialog .sheet-inner{min-height:50vh}
+#app #more[aria-expanded=true]{transform:rotate(45deg)}

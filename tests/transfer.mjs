@@ -6,6 +6,9 @@ const calls=[]
 await new Function('self','postMessage','assert','fetch','calls',w+`
 return (async()=>{
 foundation.develop()
+transfer('Each carton contains 6 jars')
+assert.match(transfer('A jar holds 12 marbles').text,/72 marbles/)
+assert.match(transfer('3 cartons to marbles').text,/216 marbles/)
 for(let i=1;i<=80;i++){
  restoreMeasures()
  const a=i+1,b=i+7,n=i*2
@@ -22,7 +25,7 @@ transfer('actually, 1 zip = 4 blips')
 resetNative(nativeSnapshot())
 assert.match(transfer('2 zips to blips').text,/→ 8 /)
 await integrate('rain causes runoff')
-await integrate('runoff causes erosion')
+assert.match((await integrate('runoff causes erosion')).text,/rain → runoff → erosion/)
 assert.match((await integrate('can rain cause erosion?')).text,/rain → runoff → erosion/)
 assert.equal((await integrate('could erosion cause rain?')).kind,'unknown')
 researchAllowed=autoTopics=true
@@ -32,6 +35,7 @@ await integrate('what is photosynthesis?')
 assert.equal(calls.length,1)
 resetNative(nativeSnapshot())
 assert.match((await integrate('explain photosynthesis')).text,/previously retrieved/i)
+assert.match((await integrate('what is oxygen?')).text,/Mock extract mentions oxygen/)
 assert.equal(calls.length,1)
 console.log('80 forward, inverse and missing-path trials passed, plus conflict, correction, restore, causal and simulated research checks')
-})()`)({},()=>{},assert,async u=>{calls.push(u);return new Response(JSON.stringify({query:{pages:[{pageid:1,title:'Photosynthesis',extract:'Mock extract'}]}}))},calls)
+})()`)({},()=>{},assert,async u=>{calls.push(u);return new Response(JSON.stringify({query:{pages:[{pageid:1,title:'Photosynthesis',extract:'Mock extract mentions oxygen.'}]}}))},calls)

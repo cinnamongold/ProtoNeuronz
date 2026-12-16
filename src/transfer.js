@@ -1,6 +1,6 @@
 // Ratios are reversible, causal paths are directional and only suggest possibilities.
 const initialUnits=['1 minute = 60 seconds','1 hour = 60 minutes','1 day = 24 hours','1 week = 7 days','1 meter = 100 centimeters','1 kilometer = 1000 meters','1 centimeter = 10 millimeters','1 kilogram = 1000 grams','1 gram = 1000 milligrams','1 liter = 1000 milliliters','1 foot = 12 inches','1 yard = 3 feet','1 mile = 5280 feet','1 inch = 2.54 centimeters'];
-const publicTopics=new Set('photosynthesis gravity entropy evolution electricity magnetism relativity friction inertia water oxygen hydrogen nitrogen carbon gold iron mercury venus earth mars jupiter saturn neptune uranus sun moon tides astronomy biology chemistry physics mathematics algebra calculus geometry democracy economics inflation philosophy neuroscience memory neurons mitochondria dna rna osmosis diffusion ecosystems biodiversity respiration volcanoes earthquakes tectonics glaciers electricity thermodynamics light sound energy waves radiation atoms molecules proteins cells electricity superconductivity quantum mechanics'.split(' ').concat(['black holes','climate change','solar energy','tidal acceleration','quantum mechanics','natural selection','plate tectonics','the solar system']));
+const publicTopics=new Set('star stars planet planets sunlight photosynthesis gravity entropy evolution electricity magnetism relativity friction inertia water oxygen hydrogen nitrogen carbon gold iron mercury venus earth mars jupiter saturn neptune uranus sun moon tides astronomy biology chemistry physics mathematics algebra calculus geometry democracy economics inflation philosophy neuroscience memory neurons mitochondria dna rna osmosis diffusion ecosystems biodiversity respiration volcanoes earthquakes tectonics glaciers electricity thermodynamics light sound energy waves radiation atoms molecules proteins cells electricity superconductivity quantum mechanics'.split(' ').concat(['black holes','climate change','solar energy','tidal acceleration','quantum mechanics','natural selection','plate tectonics','the solar system']));
 let lastScale=null,measures=[],unitIndex=new Map(),trace=[],autoTopics=false;
 function unit(s){
  if(s==='feet')return 'foot'
@@ -63,7 +63,9 @@ function transfer(raw,all){
  const change=s.match(/^(?:and |what about )?(?:in|to) ([a-z]+)$/)
  if(prev&&change)return conversion(prev.a,unit(change[1]),prev.n)
  const fix=/^(?:actually|correction)[:,]? /.test(s);
- const e=ratio(s.replace(/^(?:actually|correction)[:,]? /,''));
+ const claim=s.replace(/^(?:actually|correction)[:,]? /,'')
+  .replace(/^(?:one|each|every|a|an) ([a-z]+) (?:has|contains|holds|equals|is) (\d+(?:\.\d+)?) ([a-z]+)$/,'1 $1 = $2 $3')
+ const e=ratio(claim);
  if(e){
   const pair=measures.filter(x=>!x.old&&((x.a===e.a&&x.b===e.b)||(x.a===e.b&&x.b===e.a)));
   if(fix)for(const x of pair)if(!x.base)x.old=true;
@@ -72,7 +74,14 @@ function transfer(raw,all){
   const check=conversion(e.a,e.b,1);lastScale=null;
   trace=[e.source];
   if(check.kind==='conflict')return check;
-  return {kind:'teaching',text:e.source};
+  const adjacent=(unitIndex.get(e.b)||[]).find(x=>x.b!==e.a)
+  const upstream=(unitIndex.get(e.a)||[]).find(x=>x.b!==e.b)
+  if(adjacent||upstream){
+   const combined=upstream?conversion(upstream.b,e.b,1):conversion(e.a,adjacent.b,1)
+   lastScale=null
+   return {...combined,kind:'teaching'}
+  }
+  return {kind:'teaching',text:(fix?'Updated':'Learned')+' · '+quantity(Number(e.k.toPrecision(12)),e.b)+' per '+e.a};
  }
  let m=s.match(/^(?:convert |what is )?(\d{1,10}(?:\.\d{1,8})?) ([a-z]+) (?:to|in|into) ([a-z]+)$/);
  if(m)return conversion(unit(m[2]),unit(m[3]),+m[1]);
@@ -118,16 +127,50 @@ async function integrate(text){
  const follow=/^(why|how do you know|explain that)[?.!]*$/i.test(text);
  if(!follow)trace=[];
  let result=explicit?await researchPublic(explicit):cachedResearch(text)||transfer(text,activeFacts())||cognitiveDialogue(text);
- const topic=text.toLowerCase().match(/^(?:what (?:is|are)|explain|tell me about|define) (?:a |an |the )?([a-z ]{2,60})[?.!]*$/)?.[1]?.trim();
+ const topic=lookupTopic(text)
+ if(result.kind==='teaching'&&result.realize==='retain'&&result.facts?.length===1)
+  result={...result,...connectReport(result.facts[0]),realize:null}
  if(topic&&['conversation','unknown'].includes(result.kind)){
-  const cache=cachedResearch('what did you find about '+topic+'?');
+  const cache=cachedResearch('what did you find about '+topic+'?'),related=relatedEvidence(topic);
   if(cache.kind==='research')result=cache;
+  else if(related)result=related;
   else if(autoTopics&&researchAllowed&&publicTopics.has(topic))result=await researchPublic(topic);
-  else if(publicTopics.has(topic))result={kind:'unknown',text:'I don’t know that yet. You can enable Wikipedia in the + menu.'};
+  else if(publicTopics.has(topic)&&!researchAllowed)result={kind:'unknown',text:'I don’t know that yet. You can enable Wikipedia in the + menu.'};
  }
  if(result.facts?.length)trace=result.facts.map(f=>f.source||[f.subject,f.rel,f.value].join(' ')).filter(Boolean);
  else if(result.kind==='research')trace=result.text.split('\n').filter(x=>x.startsWith('https://'));
  else if(!trace.length||follow&&result.kind!=='grounded')trace=[];
  send('pathway',{kind:result.kind,labels:trace.length?trace.slice(0,12):[text.slice(0,72)],summary:result.text?.split('\n')[0]?.slice(0,140)});
  return result;
+}
+// A new link can complete a path in either direction. Never store its implication.
+function connectReport(f){
+ const all=activeFacts(),links=all.filter(x=>x.rel===f.rel&&!x.negative);
+ if(!f.negative&&['causes','type','before','above'].includes(f.rel)){
+  const neighbor=links.find(x=>(x.value===f.subject&&x.subject!==f.value||x.subject===f.value&&x.value!==f.subject)&&!opposing(x,all))
+  if(neighbor){
+   const pair=neighbor.value===f.subject?[neighbor,f]:[f,neighbor]
+   const path=[pair[0].subject,pair[1].subject,pair[1].value]
+   return {facts:pair,text:(f.rel==='causes'?'Possible pathway':f.rel==='type'?'Category chain':f.rel==='above'?'Top to bottom':'Earlier to later')+' · '+path.join(' → ')}
+  }
+ }
+ return {facts:[f],text:f.rel==='causes'&&!f.negative?'Reported cause · '+f.subject+' → '+f.value:'You told me “'+f.source+'”'}
+}
+function lookupTopic(text){
+ const s=text.trim().toLowerCase().replace(/[?.!]+$/,'')
+ const definition=s.match(/^(?:what (?:is|are)|explain|tell me about|define) (?:a |an |the )?([a-z ]{2,60})$/)
+ if(definition)return definition[1].trim()
+ // Select only names from the public vocabulary. No surrounding words are sent.
+ if(!/^(?:how|why) (?:does|do|can|is|are) /.test(s)||/\b(my|me|us|our|i|you|your|his|her|their)\b/.test(s))return
+ const names=[...publicTopics].filter(t=>(' '+s+' ').includes(' '+t+' ')).sort((a,b)=>b.length-a.length)
+ return names[0]
+}
+function relatedEvidence(topic){
+ if(!publicTopics.has(topic))return
+ const matches=[]
+ for(const note of externalNotes){
+  const line=note.extract.split(/(?<=[.!?])\s+/).find(line=>new RegExp('\\b'+topic+'\\b','i').test(line))
+  if(line)matches.push(note.title+' · '+note.at+'\n“'+line.slice(0,320)+'”\nhttps://en.wikipedia.org/?curid='+note.id)
+ }
+ if(matches.length)return {kind:'research',text:'Related Wikipedia excerpts, unverified\n'+matches.slice(-2).join('\n\n')}
 }
