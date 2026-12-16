@@ -1,0 +1,22 @@
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { resolve, extname } from 'node:path';
+import assert from 'node:assert/strict';
+const root=resolve(new URL('..',import.meta.url).pathname),types={'.html':'text/html','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.js':'text/javascript','.mjs':'text/javascript'};
+const server=createServer(async(req,res)=>{try{const path=resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));if(!path.startsWith(root+'/'))throw Error('bad path');const data=await readFile(path);res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);}catch{res.writeHead(404);res.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
+let browser;
+try{
+ browser=await chromium.launch({headless:true});
+ for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
+  const ctx=await browser.newContext({viewport,isMobile:viewport.width<500,hasTouch:viewport.width<500}),page=await ctx.newPage(),errors=[],external=[];
+  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(url))external.push(r.url());});
+  await page.goto(url);await page.locator('#send:enabled').waitFor({timeout:30000});
+  async function ask(text){const n=await page.locator('#messages .organism').count();await page.locator('#text').fill(text);await page.locator('#send').click();await page.waitForFunction(n=>document.querySelectorAll('#messages .organism').length>n,n,{timeout:15000});await page.locator('#send:enabled').waitFor();return page.locator('#messages .organism').last().innerText();}
+  const reply=await ask('hello there');assert.ok(reply.length>12&&!reply.includes('Enable local language'));assert.ok((await ask('sum of 2,3,4')).includes('9'));await ask('a zorb is a glimmer');await ask('a glimmer is a widget');assert.ok((await ask('is a zorb a widget?')).includes('yes'));
+  await page.locator('#openLab').click();assert.ok(await page.locator('#labDialog').isVisible());await page.locator('#labDialog [data-close]').click();
+  await page.waitForFunction(()=>document.getElementById('storage').textContent.includes('saved locally'),null,{timeout:20000});
+  await page.reload();await page.locator('#send:enabled').waitFor({timeout:30000});assert.ok((await ask('is a zorb a widget?')).includes('yes'));assert.equal(external.length,0);assert.deepEqual(errors,[]);await ctx.close();console.log('browser smoke passed',viewport);
+ }
+}finally{await browser?.close();await new Promise(r=>server.close(r));}

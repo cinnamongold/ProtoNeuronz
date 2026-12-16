@@ -1,0 +1,96 @@
+{
+  "checks": 13,
+  "parameters": 21611,
+  "vocabulary": 227,
+  "trainingExamples": 84,
+  "checkpointBytes": 69649,
+  "heldOut": {
+    "before": {
+      "tokens": 61,
+      "nll": 5.44200489288266,
+      "perplexity": 230.90465880597748,
+      "accuracy": 0
+    },
+    "after": {
+      "tokens": 61,
+      "nll": 1.0506775907409616,
+      "perplexity": 2.8595880921654104,
+      "accuracy": 0.7213114754098361
+    },
+    "bigramPerplexity": 15.610214019142603,
+    "wrongIntentPerplexity": 6.402655276825128
+  },
+  "validation": {
+    "tokens": 93,
+    "nll": 1.7975356432100587,
+    "perplexity": 6.03475732944559,
+    "accuracy": 0.6559139784946236
+  },
+  "samples": [
+    {
+      "input": "greetings, friend",
+      "output": "hey. how is your day going?"
+    },
+    {
+      "input": "my shift was miserable",
+      "output": "what has been bothering you?"
+    },
+    {
+      "input": "please stop asking me questions",
+      "output": "we can connect patterns with emotions."
+    },
+    {
+      "input": "the concert sounded unusual",
+      "output": "a quiet can change a lot to explore in music."
+    },
+    {
+      "input": "are you a living being",
+      "output": "no. i am processing the conversation."
+    },
+    {
+      "input": "tell me something about a rainy day",
+      "output": "what else has been on your mind?"
+    },
+    {
+      "input": "that is not the point i was making",
+      "output": "the distinction matters."
+    },
+    {
+      "input": "maybe our first conclusion was mistaken",
+      "output": "we should keep that possibility."
+    }
+  ],
+  "novelExactNonmatches": 5,
+  "adaptation": {
+    "targetBefore": 1.8096269534885534,
+    "targetAfter": 1.7687197106926498,
+    "validationBefore": 1.7975356432100587,
+    "validationAfter": 1.7991415795594647
+  },
+  "generationMs": {
+    "p50": 9,
+    "p95": 14,
+    "max": 15,
+    "clock": "Date.now"
+  },
+  "release": "0.7.0",
+  "regressionChecks": 636,
+  "researchSimulationChecks": 14,
+  "totalExecutedChecks": 663,
+  "training": {
+    "seed": 20261216,
+    "epochs": 16,
+    "wallMs": 43292,
+    "initialValidationPerplexity": 229.73547893482905,
+    "trainedValidationPerplexity": 6.006661962754113,
+    "quantizedValidationPerplexity": 6.03475732944559
+  },
+  "limitations": [
+    "84 original training dialogues, 227-token vocabulary; tiny experimental model, well below 1–30M parameter research target.",
+    "Separate evaluation inputs authored after training, not blinded; some reference responses overlap training corpus. Perplexity measures reference-token prediction, not conversational intelligence.",
+    "Five of eight samples are not exact training-response matches, including malformed or irrelevant text. Originality is not fluency.",
+    "Native model ran in JavaScript development environment; neural-engine integration and interface checks used mocks here. Research responses were simulated; actual CORS and live browser behavior remain unverified.",
+    "Timing uses Date.now coarse clock and excludes whole-app overhead; total memory, CPU, physical mobile and long-duration behavior not measured.",
+    "No broad autonomous research, source comparison, learned arbitrary algorithm synthesis, or humanlike reasoning claimed."
+  ]
+}
