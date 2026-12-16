@@ -4,7 +4,7 @@ An experiment in growing an artificial brain from scratch, inspired by [R74n's P
 
 ProtoNeuronz starts without a vocabulary, pretrained knowledge or a predefined personality. It learns through interaction with a simulated network of neurons that fire, adapt and reorganize over time. The interesting part is seeing what happens when two brains develop under completely different circumstances.
 
-## Current version: v0.3.0
+## Current version: v0.3.1
 
 [Open ProtoNeuronz](https://cinnamongold.github.io/ProtoNeuronz/)
 
@@ -87,3 +87,7 @@ Run `node tests/smoke.mjs` and `node tests/cognition.mjs` for regression checks.
 ### Rust port
 
 `src/lib.rs` contains the experimental Rust core. Build it with `rustup target add wasm32-unknown-unknown` followed by `cargo build --release --target wasm32-unknown-unknown`, then run `node tests/rust-compat.mjs`. The compatibility test checks the exported ABI, stress integrity, memory size stability, and two-way binary save transfer. The website continues to use the C-built engine until the Rust build is verified.
+
+### v0.3.1
+
+Unlocked skills now have their own sheet. Modal rendering uses lightweight glass styling without live backdrop blur or duplicate conversation layers. The navbar no longer overlays cloned chat content. Closed panels skip metric updates, and graph packets slow down when activity animation is off. Run `node tests/modals.mjs` for simulated menu and rendering-lifecycle checks.
