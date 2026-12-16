@@ -7,7 +7,7 @@ assert.ok(w.includes(readFileSync('src/diagnostics.js','utf8')))
 await new Function('self','postMessage','engine','assert',w+`
 return (async()=>{
  e=engine;e.init(371,512);ready=true;cap=512;rng=371;foundation.develop();save=()=>{}
- for(const text of ['my name is Zephyrhidden','who am i?','whats 8 times 9','hello','what is an unknown flurb?','?','1 crate = 12 boxes','what have you learned?'])await self.onmessage({data:{type:'input',text}})
+ for(const text of ['my name is Zephyrhidden','who am i?','whats 8 times 9','greetings, friend','what is an unknown flurb?','?','1 crate = 12 boxes','what have you learned?'])await self.onmessage({data:{type:'input',text}})
  log('exception',{message:'Zephyrhidden',stack:'Zephyrhidden'})
  const safe=exportLog(false),full=exportLog(true)
  assert.doesNotMatch(JSON.stringify(safe),/zephyrhidden|privateData|flurb|crate|boxes/i)

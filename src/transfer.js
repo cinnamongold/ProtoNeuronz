@@ -131,6 +131,7 @@ async function integrate(text){
  if(explicit){result=await researchPublic(explicit);markRoute('explicit-research')}
  else for(const [stage,fn] of [
    ['source-cache',()=>cachedResearch(text)],['recent-conversation',()=>recallTurn(original)],
+   ['conversation-repair',()=>repairConversation(original)],
    ['transfer',()=>transfer(text,activeFacts())],['reference-resolution',()=>resolveReferences(text)],
    ['cognitive-runtime',()=>cognitiveDialogue(text)]]){
   result=fn();markRoute(stage,!!result);if(result)break
@@ -243,4 +244,26 @@ function resolveReferences(text){
  const facts=rows.slice(-6)
  const value=facts[0].source.match(/\bis\s+(.+?)[.!]*$/i)?.[1]||facts[0].value
  return {kind:'grounded',facts,text:intent.rel==='name'?value:facts.map(f=>f.source).join('\n')}
+}
+
+// Keep corrections and requests about the conversation out of semantic memory.
+function repairConversation(text){
+ const message=normSpace(text).replace(/[.!?…]+$/u,'')
+ const previous=chat.slice(0,-1).findLast(turn=>turn.role==='organism')
+ const respond=reply=>({kind:'conversation',text:reply})
+ if(/^(?:hi|hey|hello|hey there|hello there)$/.test(message))return respond('Hey.')
+ if(/^(?:bye|goodbye|see you|talk later)$/.test(message))return respond('See you.')
+ if(/^(?:ok|okay|got it|alright|all right)$/.test(message))return respond('Okay.')
+ if(previous?.text.startsWith('You told me “')){
+  if(/\b(?:repeat|repeating|repeated|parrot|echo)\b/.test(message)&&/^(?:why|what|you)\b/.test(message))
+   return respond('I treated your message as something to remember and echoed it back. Repeating it didn’t add anything.')
+ }
+ if(previous&&!trace.length&&/^(?:what (?:do you mean|are you talking about)|why did you say that)$|\b(?:have|mean|said|say|about) what$/.test(message))
+  return respond('My last reply was unclear. I don’t have a specific answer to clarify.')
+ if(/\b(?:you(?: are|'re)|this (?:thing|bot) is)\b/.test(message)&&/\b(?:dumb|stupid|brightest|nonsense|useless|wrong)\b/.test(message))
+  return respond('What did I get wrong?')
+ if(/^(?:yes|yeah|yep)[, ]+(?:i (?:did|said|told)|you (?:did|said))\b/.test(message))
+  return respond('Got it.')
+ if(/^(?:why|what|how|who|when|where) did you\b/.test(message))
+  return respond('I don’t know how to answer that about my last reply.')
 }
