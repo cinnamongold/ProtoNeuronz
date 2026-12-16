@@ -50,7 +50,36 @@ try{
   await page.waitForFunction(()=>document.getElementById('storage').textContent.includes('saved locally'),null,{timeout:20000});
   await page.reload();await page.locator('#send:enabled').waitFor({timeout:30000});assert.ok((await ask('is a zorb a widget?')).includes('yes'));assert.match(await ask('4 crates to apples'),/240/);assert.equal(external.length,0);assert.deepEqual(errors,[]);await ctx.close();console.log('browser smoke passed',viewport);
  }
- const filename=resolve(root,'ProtoNeuronz-0.8.2.html')
+ const host=await browser.newPage({viewport:{width:1440,height:1000}})
+ await host.goto(url)
+ await host.evaluate(()=>{
+  const pane=document.createElement('iframe')
+  pane.src=location.href
+  pane.style.cssText='position:fixed;top:40px;left:30px;border:0;width:390px;height:550px;z-index:9999'
+  document.body.append(pane)
+ })
+ const pane=host.frameLocator('iframe')
+ await pane.locator('#send:enabled').waitFor()
+ for(const [width,height] of [[390,550],[256,430],[720,210],[300,180],[1024,720]]){
+  await host.locator('iframe').evaluate((frame,[w,h])=>{
+   frame.style.width=w+'px'
+   frame.style.height=h+'px'
+  },[width,height])
+  await pane.locator('#form').evaluate(form=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+  for(const selector of ['#openSettings','#text','#send']){
+   const box=await pane.locator(selector).evaluate(el=>{
+    const r=el.getBoundingClientRect()
+    return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}
+   })
+   assert.ok(box.left>=0&&box.right<=width+1&&box.top>=0&&box.bottom<=height+1,JSON.stringify({selector,width,height,box}))
+  }
+  await pane.locator('#openSettings').click()
+  await pane.locator('#openLab').scrollIntoViewIfNeeded()
+  await pane.locator('#settingsDialog [data-close]').click()
+ }
+ await host.close()
+ console.log('Resizable embedded viewport passed at five sizes')
+ const filename=resolve(root,'ProtoNeuronz-0.8.3.html')
  execFileSync(process.execPath,['scripts/portable.mjs',filename],{cwd:root})
  const local=await browser.newPage()
  await local.goto(pathToFileURL(filename).href)

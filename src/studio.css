@@ -107,3 +107,53 @@ body,html,main#app{background:var(--ink);width:100%;color:#f4f3f7}
 #mapInfo #evidence{margin:4px 0;max-height:10vh}
 #mapInfo .legend{font-size:12px;margin:5px auto}
 #mapInfo details[open]{padding-bottom:8px}
+
+/* Each region fits the available browser or iframe viewport. */
+main#app {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  top: var(--app-top);
+  left: 0;
+  transform: none;
+  container-type: size;
+}
+#app header.chatbar { position: relative; grid-area: 1 / 1; }
+#app #messages, #app #welcome {
+  grid-area: 2 / 1;
+  position: relative;
+  inset: auto;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  margin: 0 auto;
+}
+#app #messages { padding: 12px clamp(8px, 4cqw, 24px); }
+#app #welcome { justify-content: safe center; padding: 8px 12px; }
+#app .bottom-bar {
+  position: relative;
+  grid-area: 3 / 1;
+  padding-block: 6px max(clamp(6px, 2cqh, 24px), env(safe-area-inset-bottom));
+}
+#app .contact > div { min-width: 0; }
+#app .contact h1 { overflow: hidden; text-overflow: ellipsis; }
+#app .sheet { bottom: calc(var(--viewport-bottom, 0px) + 8px); }
+#app .sheet-inner { overflow-wrap: anywhere; }
+#app :is(#memoryDialog, #memoryDialog .sheet-inner) { min-height: 0; }
+#app #memoryDialog .sheet-inner { max-height: calc(var(--app-height) - 26px); }
+#app .notice { max-height: 35cqh; overflow: auto; }
+#extras { max-height: 55cqh; overflow: auto; }
+@container (max-width: 290px) {
+  #app .chatbar { padding-inline: 6px; }
+  #app .chatbar .round { width: clamp(26px, 12cqw, 35px); }
+  #app .contact .brand-icon { display: none; }
+  #app .bottom-bar { padding-inline: 6px; }
+  #form #send, #form #more { width: 34px; height: 34px; }
+  #app .stats, #app .detailgrid { overflow-wrap: anywhere; }
+}
+@container (max-height: 310px) {
+  #app header.chatbar { padding-block: 3px; }
+  #app .bottom-bar { padding-block: 3px max(3px, env(safe-area-inset-bottom)); }
+  #app #form { min-height: 0; padding-block: 2px; }
+  #app #cortex { height: min(140px, 39cqh); }
+}
