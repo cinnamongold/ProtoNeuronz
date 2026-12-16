@@ -217,6 +217,11 @@ body,html,main#app{background:var(--ink);width:100%;color:#f4f3f7}
 #settingsDialog .sheet-inner>small{margin:6px 12px}
 #settingsDialog .prefGroup>[hidden]{display:none!important}
 #app #settingsDialog{width:min(500px,calc(100% - 20px))}
+#welcome:has(#mapInfo details[open]) #cortex{height:min(285px,63vw,32vh);width:min(490px,100%)}
+#mapInfo #eventName{display:block;font-size:15px;margin-top:5px}
+#mapInfo #evidence{margin:4px 0;max-height:10vh}
+#mapInfo .legend{font-size:12px;margin:5px auto}
+#mapInfo details[open]{padding-bottom:8px}
 
 /* END STYLE */</style></head><body>
 <svg class="filter-defs" aria-hidden="true" width="0" height="0"><defs><filter id="refraction" x="-10%" y="-25%" width="120%" height="150%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".012 .035" numOctaves="1" seed="12" result="field"/><feDisplacementMap in="SourceGraphic" in2="field" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
@@ -549,12 +554,12 @@ function updateCircuit(m){
   for(let i=0;i<net.a.length;i++)$('cellId').add(new Option('#'+i,i))
  }
  $('cellId').value=String(cell)
- if(!detail||detail.id!==cell)post('cell_detail',{id:cell})
+ if(!detail||detail.id!==cell||detail.vocabSize!==latest?.vocab||detail.total!==net.a.length)post('cell_detail',{id:cell})
  paint()
 }
 function showCell(m){
  if(m.id!==cell)return
- detail=m;describeCell()
+ detail={...m,vocabSize:latest?.vocab,total:net?.a.length};describeCell()
 }
 function selectCell(id){
  if(!net?.a.length)return

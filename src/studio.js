@@ -52,12 +52,12 @@ function updateCircuit(m){
   for(let i=0;i<net.a.length;i++)$('cellId').add(new Option('#'+i,i))
  }
  $('cellId').value=String(cell)
- if(!detail||detail.id!==cell)post('cell_detail',{id:cell})
+ if(!detail||detail.id!==cell||detail.vocabSize!==latest?.vocab||detail.total!==net.a.length)post('cell_detail',{id:cell})
  paint()
 }
 function showCell(m){
  if(m.id!==cell)return
- detail=m;describeCell()
+ detail={...m,vocabSize:latest?.vocab,total:net?.a.length};describeCell()
 }
 function selectCell(id){
  if(!net?.a.length)return

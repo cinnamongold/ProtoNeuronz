@@ -2,11 +2,19 @@
 
 An experiment in growing an artificial brain from scratch, inspired by [R74n's ProtoCog](https://r74n.com/mini/protocog).
 
-## v0.8.1 development branch
+## v0.8.2 development branch
 
-The [production page](https://cinnamongold.github.io/ProtoNeuronz/) may run an earlier release. Serve this checkout with `python -m http.server 8000` and open http://localhost:8000. Browser storage belongs to each origin. Export a .pnb in Advanced Mode before switching origins or importing a different brain.
+The [production page](https://cinnamongold.github.io/ProtoNeuronz/) may run an earlier release. Serve this checkout with `python -m http.server 8000` and open http://localhost:8000. Browser storage belongs to each origin. Export a .pnb in Settings before switching origins or importing a different brain.
 
-Conversation runs locally. The glass neuron remains the app icon. Use the brain button to rotate an illustrative 3D point cloud and see the most recent operation. The book opens searchable memory. The sliders open Advanced Mode. The plus menu contains lessons, unlocked skills and Wikipedia permissions. Suggestions fill the composer for editing.
+Conversation runs locally. Open the neuron inspector with the brain button, browse memory with the book, and use the sliders for Settings. Advanced Lab is inside Settings. The plus menu contains lessons and unlocked skills. Suggestions fill the composer for editing.
+
+### Reading the neuron diagram
+
+The central ID is the selected cell. Arrows point toward its direct targets. Thin lines continue one more synapse outward, sometimes back to cells already shown. Line width follows the recorded weight. Positions are for readability. Select a node or use the number picker to inspect any cell, including ones outside the current neighborhood. The inspector reports incoming and outgoing counts, the strongest output, connection weights and the shared signal used by the separate neural word predictor. The last chat operation is listed separately because the chat decoder does not use this circuit.
+
+Input cells share stimulation patterns across words. Teal cells excite their neighbors and orange cells inhibit them. Input cells also excite their targets. A paused network still has real connections but does not advance. To run it, use Settings → Advanced Lab → Cognitive inspector → Neural simulation. The simulation consumes extra resources. No single cell has been proven to represent a unique concept.
+
+Run `node tests/circuit.mjs` to verify the signal routing against the embedded WASM for 768 cells and 250 word patterns. These tests modify an isolated test instance. Run `node scripts/portable.mjs` to embed the icons and build a standalone HTML file. File URL storage varies by browser. Export a backup before changing paths.
 
 Try teaching two measurements, one message at a time.
 
@@ -20,7 +28,7 @@ Try teaching two measurements, one message at a time.
 
 The conversion engine assumes a constant positive ratio. Use one-word unit names. Units with offsets, ambiguous plurals and context-dependent quantities can produce incorrect results. Avoid using this experiment for consequential calculations.
 
-Wikipedia is off by default. The plus menu allows explicit queries and automatic lookup of a limited built-in list of public topics for this session. The Advanced Mode checkbox grants explicit queries only. Automatic lookup sends a matched public term. Explicit lookup sends the requested query. Sources are unverified. Cached excerpts may be stale.
+Wikipedia is off by default. Settings allows explicit queries for this session and a separate opt-in for automatic lookup of a limited built-in list of public topics. Automatic lookup sends a matched public term. Explicit lookup sends the requested query. Sources are unverified. Cached excerpts may be stale.
 
 See [development record](benchmarks/v0.8.0.md) for evidence and limitations. Earlier sections below describe historical behavior.
 
@@ -166,7 +174,7 @@ Existing `.pnb` saves gain optional versioned native state. A failed restore pro
 
 ### v0.8.1 context and diagnostic exports
 
-In Advanced Mode, select **Export diagnostics .pnz**. A default export includes decision categories and scores, memory changes, recent repetition, source request status, timing, simulator state, storage and client details. Numeric state and patterns can still be sensitive. Choose **Include full conversation and memory** before export for exact input, normalization, topic, supporting material and reply alongside each new turn. The checkbox resets after export. Raw records are stored locally in the brain, including backups, independently of which export you choose. Older redacted files cannot be reconstructed.
+In Settings, select **Export diagnostics .pnz**. A default export includes decision categories and scores, memory changes, recent repetition, source request status, timing, simulator state, storage and client details. Numeric state and patterns can still be sensitive. Choose **Include full conversation and memory** before export for exact input, normalization, topic, supporting material and reply alongside each new turn. The checkbox resets after export. Raw records are stored locally in the brain, including backups, independently of which export you choose. Older redacted files cannot be reconstructed.
 
 For analysis, start at diagnostics.flags and diagnostics.outcomes. Filter events to turn_trace. Match session plus turn to the stimulus sequence. Use stages to separate lookup misses from generation and network latency. Classifier scores are routing signals. A decoder-without-evidence flag can be normal in a greeting. Check the checkpoint and error events for failed saves. Traces share the existing 3,000-event window and the report includes dropped event counts.
 

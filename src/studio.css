@@ -102,3 +102,8 @@ body,html,main#app{background:var(--ink);width:100%;color:#f4f3f7}
 #settingsDialog .sheet-inner>small{margin:6px 12px}
 #settingsDialog .prefGroup>[hidden]{display:none!important}
 #app #settingsDialog{width:min(500px,calc(100% - 20px))}
+#welcome:has(#mapInfo details[open]) #cortex{height:min(285px,63vw,32vh);width:min(490px,100%)}
+#mapInfo #eventName{display:block;font-size:15px;margin-top:5px}
+#mapInfo #evidence{margin:4px 0;max-height:10vh}
+#mapInfo .legend{font-size:12px;margin:5px auto}
+#mapInfo details[open]{padding-bottom:8px}

@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -48,4 +50,14 @@ try{
   await page.waitForFunction(()=>document.getElementById('storage').textContent.includes('saved locally'),null,{timeout:20000});
   await page.reload();await page.locator('#send:enabled').waitFor({timeout:30000});assert.ok((await ask('is a zorb a widget?')).includes('yes'));assert.match(await ask('4 crates to apples'),/240/);assert.equal(external.length,0);assert.deepEqual(errors,[]);await ctx.close();console.log('browser smoke passed',viewport);
  }
+ const filename=resolve(root,'ProtoNeuronz-0.8.2.html')
+ execFileSync(process.execPath,['scripts/portable.mjs',filename],{cwd:root})
+ const local=await browser.newPage()
+ await local.goto(pathToFileURL(filename).href)
+ await local.waitForFunction(()=>document.querySelector('#cellId').options.length===160)
+ await local.fill('#text','whats 12 times 9')
+ await local.click('#send')
+ await local.locator('#messages .organism').filter({hasText:'108'}).waitFor()
+ await local.close()
+ console.log('Portable build opened locally and computed 108')
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
