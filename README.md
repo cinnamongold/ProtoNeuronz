@@ -2,15 +2,27 @@
 
 An experiment in growing an artificial brain from scratch, inspired by [R74n's ProtoCog](https://r74n.com/mini/protocog).
 
-ProtoNeuronz starts without a vocabulary, pretrained knowledge or a predefined personality. It learns through interaction with a simulated network of neurons that fire, adapt and reorganize over time. The interesting part is seeing what happens when two brains develop under completely different circumstances.
+## v0.8.0 development branch
 
-## Current version: v0.7.0
+The [production page](https://cinnamongold.github.io/ProtoNeuronz/) may run an earlier release. Serve this checkout with `python -m http.server 8000` and open http://localhost:8000. Browser storage belongs to each origin. Export a .pnb in Advanced Mode before switching origins or importing a different brain.
 
-[Open ProtoNeuronz](https://cinnamongold.github.io/ProtoNeuronz/)
+Conversation runs locally. The glass neuron remains the app icon. Use the brain button to rotate an illustrative 3D point cloud and see the most recent operation. The book opens searchable memory. The sliders open Advanced Mode. The plus menu contains lessons, unlocked skills and Wikipedia permissions. Suggestions fill the composer for editing.
 
-This version adds the glass neuron branding, browser icon and home-screen app manifest. The conversation remains the main screen. The brain visualization and diagnostic controls live in separate sheets, the composer adapts to mobile keyboards, and the glass controls use a displaced rendering of the actual conversation beneath them. There are also new capabilities that become available as the organism learns. Discover them through normal interaction; the specific milestones aren't listed here.
+Try teaching two measurements, one message at a time.
 
-The capabilities are programmed algorithms activated by learning milestones, rather than evidence of emergent general intelligence. Retrieval uses only local learned material, and no external web search or autonomous network tools are enabled. Existing v0.1 saves remain compatible.
+- Each carton contains 6 jars
+- A jar holds 12 marbles
+- 3 cartons to marbles
+- What about 8?
+- Why?
+- Actually, 1 jar = 10 marbles
+- 3 cartons to marbles
+
+The conversion engine assumes a constant positive ratio. Use one-word unit names. Units with offsets, ambiguous plurals and context-dependent quantities can produce incorrect results. Avoid using this experiment for consequential calculations.
+
+Wikipedia is off by default. The plus menu allows explicit queries and automatic lookup of a limited built-in list of public topics for this session. The Advanced Mode checkbox grants explicit queries only. Automatic lookup sends a matched public term. Explicit lookup sends the requested query. Sources are unverified. Cached excerpts may be stale.
+
+See [development record](benchmarks/v0.8.0.md) for evidence and limitations. Earlier sections below describe historical behavior.
 
 ### Original simulation
 
