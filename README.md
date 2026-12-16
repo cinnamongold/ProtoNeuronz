@@ -4,7 +4,7 @@ An experiment in growing an artificial brain from scratch, inspired by [R74n's P
 
 ProtoNeuronz starts without a vocabulary, pretrained knowledge or a predefined personality. It learns through interaction with a simulated network of neurons that fire, adapt and reorganize over time. The interesting part is seeing what happens when two brains develop under completely different circumstances.
 
-## Current version: v0.4.0
+## Current version: v0.5.0
 
 [Open ProtoNeuronz](https://cinnamongold.github.io/ProtoNeuronz/)
 
@@ -108,3 +108,20 @@ Teach simple relationships in normal sentences, then ask questions using differe
 New skills unlock from observed retrieval, relationship, replay and held-out sequence evidence instead of experience/vocabulary counts alone. Existing unlocked skills are preserved. The Lab reports relational recall, leave-one-episode-out sequence prediction, and a rolling sample of pre-update neural next-token accuracy. These measures are separate and are not general reasoning benchmarks. The neural sampler is no longer used as the default conversational reply. Neural growth and replay intensity are more conservative.
 
 Run `node tests/dialogue.mjs` for the new dialogue and real WASM integration suite, alongside `node tests/smoke.mjs`, `node tests/learning.mjs`, `node tests/modals.mjs` and `node tests/cognition.mjs`. The dialogue parser supports limited English constructions and exact explicitly taught question/answer pairs; no general natural language comprehension or factual verification is implied.
+
+
+### v0.5.0: local cognitive runtime
+
+The organism now has a separate sparse relational graph, bounded rule inference with source dependencies, a typed catalog of 51 local tools, recursive pipeline planning, cross-checks, adaptive routing and executable learned procedures. It is still a limited experimental symbolic/neural hybrid, not general intelligence, consciousness or an independently verified knowledge source. Direct facts are user reports; inferred conclusions are not automatically added as facts. No LLM, GPU or external action permission is required. All cognition runs in the existing worker; the Lab can disable neural stepping, and a failed WASM initialization uses an isolated cognitive-only save rather than overwriting the neural brain.
+
+Try these in chat:
+
+- `a zorb is a glimmer`, `a glimmer is a widget`, `rule: type=widget => can=glow`, then `can a zorb glow?`
+- `double the square of the sum of 1,2,3`
+- `tools: statistics` or `tool: mean [2,4,6]`
+- `pipeline: sum | square: [2,3,4]`
+- `learn procedure: {"tools":["sum","mean","square","double"],"examples":[{"input":[1,2],"output":9},{"input":[2,4,6],"output":144},{"input":[-2,5],"output":9}]}` (Extended reasoning budget), then `skill: sum>square: [8,3]`
+
+Learned procedures appear in the Skills sheet after independent implementation-check variations pass. The cognitive inspector shows local tools, reported knowledge, reasoning traces, tested procedures and gaps. A gap-focused lesson checks whether the question can now be answered rather than merely accepting an unrelated fact. The ticker announces persistent cognitive or vocabulary changes after successful local storage, not transient neural activity.
+
+Source: `src/cognitive.js` (embedded in the standalone page). Tests: `node tests/cognitive.mjs` and `node tests/cognitive-worker.mjs`. The former measures all 51 tools, generated unseen arithmetic, graph reasoning, procedure synthesis, correction, routing, bounds and subsystem ablations; the latter verifies the source embedding and integrates the real WASM binary with the worker. These are scoped deterministic tests, not a general intelligence evaluation. Real-device UI responsiveness and long-run behavior require separate measurement.

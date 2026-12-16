@@ -18,7 +18,7 @@ async function testModal(html){
  const window={innerHeight:800,visualViewport:{height:800,offsetTop:0,addEventListener(){}},addEventListener(){}};
  class Observer{constructor(fn){this.fn=fn;}observe(){}}
  class Worker{postMessage(m){posts.push(m);if(m.type==='refresh_save'){saveRequests++;this.onmessage({data:{type:'refresh_saved',id:m.id,ok:true}});}}}
- let serverRelease='0.4.0',servedBuild='0.4.0',failFetch=false,navigation='',saveRequests=0;
+ let serverRelease='0.5.0',servedBuild='0.5.0',failFetch=false,navigation='',saveRequests=0;
  const location={href:'https://example.org/ProtoNeuronz/',replace:u=>{navigation=u;}};
  const URL=class {constructor(path,base){this.href=path==='./version.json'?base+'version.json':path;this.searchParams={set:(k,v)=>{this.href+=(this.href.includes('?')?'&':'?')+k+'='+v;}}}static createObjectURL(){return 'blob:test';}static revokeObjectURL(){}};
  const fetch=async(u,o)=>{if(o.cache!=='no-store')throw Error('cache policy');if(failFetch)throw Error('offline');return {ok:true,json:async()=>({version:serverRelease}),text:async()=>'<meta name="pn-release" content="'+servedBuild+'">'};};
@@ -64,14 +64,14 @@ async function testModal(html){
  els.get('learningTicker').onclick();ok(els.get('learningStrip').classList.contains('expanded'),'ticker expands');els.get('learningTicker').onclick();ok(!els.get('learningStrip').classList.contains('expanded'),'ticker collapses');
  els.get('learningSession').onclick();ok(posts.at(-1).type==='lesson_start'&&els.get('learningSession').disabled,'start request');
  api.receive({type:'teaching_state',state:{active:true,step:1,total:4,topic:'Vocabulary'}});ok(els.get('learningSession').textContent==='End lesson 1/4','active session');
- serverRelease='0.4.10';await api.checkUpdate(true);ok(els.get('updateNotice').hidden,'update deferred during lesson');
+ serverRelease='0.5.10';await api.checkUpdate(true);ok(els.get('updateNotice').hidden,'update deferred during lesson');
  els.get('learningSession').onclick();ok(posts.at(-1).type==='lesson_stop','end request');
- api.receive({type:'teaching_state',state:{active:false,step:0,total:4}});ok(!els.get('updateNotice').hidden&&els.get('updateText').textContent==='v0.4.10 available','update offered after lesson');
+ api.receive({type:'teaching_state',state:{active:false,step:0,total:4}});ok(!els.get('updateNotice').hidden&&els.get('updateText').textContent==='v0.5.10 available','update offered after lesson');
  els.get('laterUpdate').onclick();ok(els.get('updateNotice').hidden,'dismiss update');
- serverRelease='0.4.11';await api.checkUpdate(true);ok(!els.get('updateNotice').hidden,'newer release offered');
- servedBuild='0.4.0';await api.hardRefresh('0.4.11');ok(!navigation&&saveRequests===0,'stale deploy prevents update');
- servedBuild='0.4.11';failFetch=true;await api.hardRefresh('0.4.11');ok(!navigation&&saveRequests===0,'offline prevents update');
- failFetch=false;await api.hardRefresh('0.4.11');ok(navigation.includes('_refresh=')&&saveRequests===1,'save before refresh: '+els.get('error').textContent);
+ serverRelease='0.5.11';await api.checkUpdate(true);ok(!els.get('updateNotice').hidden,'newer release offered');
+ servedBuild='0.5.0';await api.hardRefresh('0.5.11');ok(!navigation&&saveRequests===0,'stale deploy prevents update');
+ servedBuild='0.5.11';failFetch=true;await api.hardRefresh('0.5.11');ok(!navigation&&saveRequests===0,'offline prevents update');
+ failFetch=false;await api.hardRefresh('0.5.11');ok(navigation.includes('_refresh=')&&saveRequests===1,'save before refresh: '+els.get('error').textContent);
  return {checks};
 }
 console.log(await testModal(readFileSync(new URL('../index.html',import.meta.url),'utf8')));
