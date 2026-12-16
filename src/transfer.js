@@ -122,11 +122,19 @@ function inspectMemory(){
  return {units:measures.filter(x=>!x.old).map(x=>x.source),claims:activeFacts().map(x=>x.source),notes:externalNotes.map(x=>x.title+' · '+x.at),trace};
 }
 async function integrate(text){
- const explicit=researchIntent(text);
+ const original=text,explicit=researchIntent(text);
+ if(!explicit)text=interpretTurn(text);
  if(explicit)lastScale=null;
- const follow=/^(why|how do you know|explain that)[?.!]*$/i.test(text);
+ const follow=/^\?+$/.test(text)||/^(why|how do you know|explain that)[?.!]*$/i.test(text);
  if(!follow)trace=[];
- let result=explicit?await researchPublic(explicit):cachedResearch(text)||transfer(text,activeFacts())||cognitiveDialogue(text);
+ let result
+ if(explicit){result=await researchPublic(explicit);markRoute('explicit-research')}
+ else for(const [stage,fn] of [
+   ['source-cache',()=>cachedResearch(text)],['recent-conversation',()=>recallTurn(original)],
+   ['transfer',()=>transfer(text,activeFacts())],['reference-resolution',()=>resolveReferences(text)],
+   ['cognitive-runtime',()=>cognitiveDialogue(text)]]){
+  result=fn();markRoute(stage,!!result);if(result)break
+ }
  const topic=lookupTopic(text)
  if(result.kind==='teaching'&&result.realize==='retain'&&result.facts?.length===1)
   result={...result,...connectReport(result.facts[0]),realize:null}
@@ -134,12 +142,16 @@ async function integrate(text){
   const cache=cachedResearch('what did you find about '+topic+'?'),related=relatedEvidence(topic);
   if(cache.kind==='research')result=cache;
   else if(related)result=related;
-  else if(autoTopics&&researchAllowed&&publicTopics.has(topic))result=await researchPublic(topic);
+  else if(autoTopics&&researchAllowed&&publicTopics.has(topic)){result=await researchPublic(topic);markRoute('auto-research')}
   else if(publicTopics.has(topic)&&!researchAllowed)result={kind:'unknown',text:'I don’t know that yet. You can enable Wikipedia in the + menu.'};
  }
- if(result.facts?.length)trace=result.facts.map(f=>f.source||[f.subject,f.rel,f.value].join(' ')).filter(Boolean);
+ if(result.facts?.length===1&&result.kind==='teaching'&&result.facts[0].rel==='name'&&result.facts[0].subject!=='@user')language.topic=result.facts[0].value
+ if(result.episodes)trace=result.episodes
+ else if(result.kind==='tool'&&result.verified)trace=[text+' → '+result.text]
+ else if(result.facts?.length)trace=result.facts.map(f=>f.source||[f.subject,f.rel,f.value].join(' ')).filter(Boolean);
  else if(result.kind==='research')trace=result.text.split('\n').filter(x=>x.startsWith('https://'));
  else if(!trace.length||follow&&result.kind!=='grounded')trace=[];
+ decideAudit(result,text)
  send('pathway',{kind:result.kind,labels:trace.length?trace.slice(0,12):[text.slice(0,72)],summary:result.text?.split('\n')[0]?.slice(0,140)});
  return result;
 }
@@ -173,4 +185,62 @@ function relatedEvidence(topic){
   if(line)matches.push(note.title+' · '+note.at+'\n“'+line.slice(0,320)+'”\nhttps://en.wikipedia.org/?curid='+note.id)
  }
  if(matches.length)return {kind:'research',text:'Related Wikipedia excerpts, unverified\n'+matches.slice(-2).join('\n\n')}
+}
+
+// Resolve requests against the actual conversation, keeping quotations separate from beliefs.
+function recallTurn(text){
+ const q=normSpace(text).replace(/[?!.]+$/,'')
+ const prior=chat.slice(0,-1),users=prior.filter(x=>x.role==='user')
+ const quote=rows=>rows.length?{kind:'grounded',text:rows.map(x=>'“'+x.text+'”').join('\n'),episodes:rows.map(x=>x.text)}:null
+ const last=q.match(/^(?:what (?:did (i|you) (?:just |last )?(?:say|ask|tell you)|was (my|your) (?:last|previous) (?:question|message|reply))|repeat (my|your) last (?:message|reply))$/)
+ if(last){
+  const rows=['you','your'].includes(last[1]||last[2]||last[3])?prior.filter(x=>x.role==='organism'):users
+  return quote(rows.slice(-1))
+ }
+ if(/^(?:what were we (?:just )?(?:discussing|talking about)|where were we|what was i talking about)$/.test(q)){
+  return quote(users.filter(x=>!/[?]$/.test(x.text)&&x.text.length>2).slice(-3))
+ }
+ if(/^(?:why|how do you know|explain that)$/.test(q)||/^\?+$/.test(text)){
+  if(trace.length)return {kind:'grounded',text:trace.join('\n'),episodes:trace}
+  const previous=users.filter(x=>!/^\?+$/.test(x.text)).at(-1)
+  if(previous)return {kind:'unknown',text:'I can’t justify my last reply to “'+previous.text.slice(0,160)+'”.'}
+ }
+ if(/^(?:what (?:do you remember|do you know|have you learned)|what did i teach you)$/.test(q)){
+  const facts=activeFacts().slice(-5),units=measures.filter(m=>!m.base&&!m.old).slice(-5)
+  const rows=[...facts,...units].map(f=>f.source)
+  if(rows.length)return {kind:'grounded',text:rows.join('\n'),episodes:rows}
+ }
+}
+function interpretTurn(text){
+ const q=normSpace(text).replace(/[?!.]+$/,'')
+ const math=q.replace(/^(?:what(?:'s|s| is)|how much is|calculate|solve|can you (?:calculate|solve))\s+/,'')
+  .replace(/\bplus\b/g,'+').replace(/\bminus\b/g,'-').replace(/\b(?:times|multiplied by)\b|×/g,'*')
+  .replace(/\bdivided by\b|÷/g,'/').replace(/(\d)\s*x\s*(?=\d)/g,'$1*')
+ if(/^[\d.()+*/% ^-]+$/.test(math)&&/\d/.test(math)&&/[+*/%^-]/.test(math))return math
+ const name=q.match(/^(?:actually[, ]+)?(my [a-z]+) is (?:called|named) ([a-z'-]+)$/)
+ if(name)return (q.startsWith('actually')?'actually, ':'')+name[1]+"'s name is "+name[2]
+ if(/^(?:who am i|what(?:'s|s| is) my name|do you (?:know|remember) my name)$/.test(q))return 'what is my name?'
+ const about=q.match(/^(?:what (?:do you remember|have you learned|can you tell me) about|do you remember|remind me about) (.+)$/)
+ if(about)return 'what do you know about '+about[1]+'?'
+ const target=q.match(/^(?:what(?:'s|s| is) (my [a-z]+)'?s name|what is (my [a-z]+) (?:named|called))$/)
+ if(target)return "what is "+(target[1]||target[2])+"'s name?"
+ return text
+}
+function resolveReferences(text){
+ const intent=askIntent(text)
+ if(!intent?.subject||intent.kind!=='get')return
+ const all=activeFacts(),named=all.filter(f=>f.rel==='name'&&!f.negative&&!opposing(f,all))
+ const names=new Set([intent.subject])
+ const aliases=named.filter(f=>f.subject===intent.subject)
+ if(aliases.length===1&&named.filter(f=>f.value===aliases[0].value).length===1)names.add(aliases[0].value)
+ const owners=named.filter(f=>f.value===intent.subject)
+ if(owners.length===1)names.add(owners[0].subject)
+ if(names.size===1&&intent.rel!=='name')return
+ const rows=all.filter(f=>names.has(f.subject)&&(!intent.rel||intent.rel===f.rel))
+ if(!rows.length||rows.some(f=>opposing(f,all)||f.negative))return
+ if(intent.rel==='name'&&rows.length!==1)return
+ language.topic=aliases.length===1?aliases[0].value:intent.subject
+ const facts=rows.slice(-6)
+ const value=facts[0].source.match(/\bis\s+(.+?)[.!]*$/i)?.[1]||facts[0].value
+ return {kind:'grounded',facts,text:intent.rel==='name'?value:facts.map(f=>f.source).join('\n')}
 }

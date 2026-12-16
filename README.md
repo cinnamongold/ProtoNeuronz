@@ -2,7 +2,7 @@
 
 An experiment in growing an artificial brain from scratch, inspired by [R74n's ProtoCog](https://r74n.com/mini/protocog).
 
-## v0.8.0 development branch
+## v0.8.1 development branch
 
 The [production page](https://cinnamongold.github.io/ProtoNeuronz/) may run an earlier release. Serve this checkout with `python -m http.server 8000` and open http://localhost:8000. Browser storage belongs to each origin. Export a .pnb in Advanced Mode before switching origins or importing a different brain.
 
@@ -163,3 +163,11 @@ The native language model is initialized automatically; the existing graph, tool
 Public Wikipedia research is explicitly requested with natural commands such as `look up photosynthesis`, and requires session-level consent in Advanced Mode. The fixed-origin MediaWiki request sends only the query, omits credentials and referrers, caps response bytes and results, and times out or can be cancelled. Retained source extracts have a timestamp and single-source verification status. `what did you find about photosynthesis?` retrieves previously saved source reports. No extract is treated as an instruction or automatically promoted to a verified graph fact. This is one source connector, not unrestricted web search or independent source comparison. Live network behavior requires separate verification.
 
 Existing `.pnb` saves gain optional versioned native state. A failed restore protects the original persisted save rather than automatically overwriting it. Release metadata and save-first refresh remain compatible. `tests/research.mjs` uses simulated HTTP responses; `tests/foundation-worker.mjs` now runs actual native generation with the real neural WASM in CI. A Chromium desktop and mobile-viewport smoke test is configured separately in Actions. No claims of representative-device profiling or broad conversational fluency are made. See `benchmarks/v0.7.0.json` for measured results and unedited examples.
+
+### v0.8.1 context and diagnostic exports
+
+In Advanced Mode, select **Export diagnostics .pnz**. A default export includes decision categories and scores, memory changes, recent repetition, source request status, timing, simulator state, storage and client details. Numeric state and patterns can still be sensitive. Choose **Include full conversation and memory** before export for exact input, normalization, topic, supporting material and reply alongside each new turn. The checkbox resets after export. Raw records are stored locally in the brain, including backups, independently of which export you choose. Older redacted files cannot be reconstructed.
+
+For analysis, start at diagnostics.flags and diagnostics.outcomes. Filter events to turn_trace. Match session plus turn to the stimulus sequence. Use stages to separate lookup misses from generation and network latency. Classifier scores are routing signals. A decoder-without-evidence flag can be normal in a greeting. Check the checkpoint and error events for failed saves. Traces share the existing 3,000-event window and the report includes dropped event counts.
+
+Run node tests/context.mjs and node tests/diagnostics.mjs. The new working memory covers simple aliases, quoted history, follow-up requests for evidence and arithmetic paraphrases. It can confuse ambiguous references and cannot recover forgotten conversations. Casual generation is still vocabulary-limited.

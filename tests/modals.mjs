@@ -18,7 +18,7 @@ async function testModal(html){
  const window={innerHeight:800,visualViewport:{height:800,offsetTop:0,addEventListener(){}},addEventListener(){}};
  class Observer{constructor(fn){this.fn=fn;}observe(){}}
  class Worker{postMessage(m){posts.push(m);if(m.type==='refresh_save'){saveRequests++;this.onmessage({data:{type:'refresh_saved',id:m.id,ok:true}});}}}
- let serverRelease='0.8.0',servedBuild='0.8.0',failFetch=false,navigation='',saveRequests=0;
+ let serverRelease='0.8.1',servedBuild='0.8.1',failFetch=false,navigation='',saveRequests=0;
  const location={href:'https://example.org/ProtoNeuronz/',replace:u=>{navigation=u;}};
  const URL=class {constructor(path,base){this.href=path==='./version.json'?base+'version.json':path;this.searchParams={set:(k,v)=>{this.href+=(this.href.includes('?')?'&':'?')+k+'='+v;}}}static createObjectURL(){return 'blob:test';}static revokeObjectURL(){}};
  const fetch=async(u,o)=>{if(o.cache!=='no-store')throw Error('cache policy');if(failFetch)throw Error('offline');return {ok:true,json:async()=>({version:serverRelease}),text:async()=>'<meta name="pn-release" content="'+servedBuild+'">'};};
@@ -69,7 +69,7 @@ async function testModal(html){
  api.receive({type:'teaching_state',state:{active:false,step:0,total:4}});ok(!els.get('updateNotice').hidden&&els.get('updateText').textContent==='v0.8.10 available','update offered after lesson');
  els.get('laterUpdate').onclick();ok(els.get('updateNotice').hidden,'dismiss update');
  serverRelease='0.8.11';await api.checkUpdate(true);ok(!els.get('updateNotice').hidden,'newer release offered');
- servedBuild='0.8.0';await api.hardRefresh('0.8.11');ok(!navigation&&saveRequests===0,'stale deploy prevents update');
+ servedBuild='0.8.1';await api.hardRefresh('0.8.11');ok(!navigation&&saveRequests===0,'stale deploy prevents update');
  servedBuild='0.8.11';failFetch=true;await api.hardRefresh('0.8.11');ok(!navigation&&saveRequests===0,'offline prevents update');
  failFetch=false;await api.hardRefresh('0.8.11');ok(navigation.includes('_refresh=')&&saveRequests===1,'save before refresh: '+els.get('error').textContent);
  return {checks};
