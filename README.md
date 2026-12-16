@@ -4,7 +4,15 @@ An experiment in growing an artificial brain from scratch, inspired by [R74n's P
 
 ProtoNeuronz starts without a vocabulary, pretrained knowledge or a predefined personality. It learns through interaction with a simulated network of neurons that fire, adapt and reorganize over time. The interesting part is seeing what happens when two brains develop under completely different circumstances.
 
-## Current version: v0.1
+## Current version: v0.2.0
+
+[Open ProtoNeuronz](https://cinnamongold.github.io/ProtoNeuronz/)
+
+This version puts the conversation first. The brain visualization and diagnostic controls live in separate sheets, the composer adapts to mobile keyboards, and the glass controls use a displaced rendering of the actual conversation beneath them. There are also new capabilities that become available as the organism learns. Discover them through normal interaction; the specific milestones aren't listed here.
+
+The capabilities are programmed algorithms activated by learning milestones, rather than evidence of emergent general intelligence. Retrieval uses only local learned material, and no external web search or autonomous network tools are enabled. Existing v0.1 saves remain compatible.
+
+### Original simulation
 
 The first experimental build starts with 160 neurons and 1,920 synapses.
 
@@ -28,7 +36,7 @@ Language is learned through an adaptive readout of neural activity and previous 
 
 ## Running it
 
-Once the application files are uploaded, open `index.html` in a modern browser or serve the project over HTTPS. The standalone build embeds the WASM engine.
+Open `index.html` in a modern browser or use the hosted HTTPS version. The standalone build embeds the WASM engine.
 
 Brain state is saved locally in browser storage. Clearing site data can erase it, and different browsers or website origins maintain separate brains.
 
@@ -61,3 +69,8 @@ Whether that eventually produces anything resembling genuine intelligence remain
 Very early development. The current prototype does not demonstrate consciousness or human-level reasoning, and is not a complete simulation of a biological brain.
 
 Everything runs within a software environment, without physical embodiment or autonomous external actions.
+
+
+## Smoke tests
+
+Run `node tests/smoke.mjs` from the repository root. The checks cover JavaScript syntax, interface bindings, capability gating, indexed memory retrieval and save compatibility using a simulated worker environment. They do not replace real-browser or physical-device testing. The refraction and transitions are web implementations inspired by iOS, not Apple's native rendering engine.
