@@ -2,7 +2,7 @@
 const initialUnits=['1 minute = 60 seconds','1 hour = 60 minutes','1 day = 24 hours','1 week = 7 days','1 meter = 100 centimeters','1 kilometer = 1000 meters','1 centimeter = 10 millimeters','1 kilogram = 1000 grams','1 gram = 1000 milligrams','1 liter = 1000 milliliters','1 foot = 12 inches','1 yard = 3 feet','1 mile = 5280 feet','1 inch = 2.54 centimeters'];
 const publicTopics=new Set('photosynthesis gravity entropy evolution electricity magnetism relativity friction inertia water oxygen hydrogen nitrogen carbon gold iron mercury venus earth mars jupiter saturn neptune uranus sun moon tides astronomy biology chemistry physics mathematics algebra calculus geometry democracy economics inflation philosophy neuroscience memory neurons mitochondria dna rna osmosis diffusion ecosystems biodiversity respiration volcanoes earthquakes tectonics glaciers electricity thermodynamics light sound energy waves radiation atoms molecules proteins cells electricity superconductivity quantum mechanics'.split(' ').concat(['black holes','climate change','solar energy','tidal acceleration','quantum mechanics','natural selection','plate tectonics','the solar system']));
 let measures=[],unitIndex=new Map(),trace=[],autoTopics=false;
-function unit(s){return (s==='feet'?'foot':s==='inches'?'inch':s.replace(/([^s])s$/,'$1'))}
+function unit(s){return (s==='boxes'?'box':s==='feet'?'foot':s==='inches'?'inch':s.replace(/([^s])s$/,'$1'))}
 function ratio(s){
  const m=s.match(/^(\d{1,9}(?:\.\d{1,8})?) ([a-z]{2,30}) (?:=|equals?|is) (\d{1,9}(?:\.\d{1,8})?) ([a-z]{2,30})$/);
  if(!m||+m[1]<=0||+m[3]<=0||unit(m[2])===unit(m[4]))return;

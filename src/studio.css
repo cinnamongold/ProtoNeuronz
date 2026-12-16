@@ -1,0 +1,57 @@
+:root{--ink:#0b0b0e;--accent:#b9afff;--chat-gray:#202025;--chat-blue:#484077}
+body,html,main#app{background:var(--ink);width:100%;color:#f4f3f7}
+#app{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+#app .glass-lens,#app .round,#form,#app .sheet-title,#app .sheet-inner,#app .sheet button,#app .sheet details{box-shadow:none;backdrop-filter:none;background-image:none}
+#app .glass-lens:before,#app .glass-lens:after,.lens,.filter-defs{display:none}
+#app header.chatbar,#app .bottom-bar{border:0;background:var(--ink);border-radius:0}
+#app .chatbar{padding:max(20px,env(safe-area-inset-top)) 3.2vw 14px}
+.bar-inner{gap:10px}
+.contact{margin-right:auto;gap:11px;text-align:left}
+.contact h1{font-size:18px}
+.contact .brand-icon{width:40px;height:40px;border-radius:12px;box-shadow:none}
+#statusMini{font-size:12px;color:#a6a4b0;text-transform:capitalize}
+#statusMini:before{content:"";display:inline-block;background:#83d6ae;width:6px;height:6px;border-radius:50%;margin:0 6px 2px 1px}
+#statusMini[data-busy]:before{background:var(--accent);animation:arrive .5s infinite alternate}
+#app .round,#starters button,#extras button{background:#19191e;color:#e7e5eb;border:1px solid #ffffff10;border-radius:50px;transition:background .16s}
+#app .round{width:40px;height:40px;display:grid;place-items:center;padding:0}
+#app .round:hover,#starters button:hover,#extras button:hover,#app .round[aria-pressed=true]{background:#302d40;color:var(--accent)}
+.bar-inner svg,#more svg{width:20px;height:20px}
+#welcome{position:absolute;inset:var(--head) 0 var(--bottom);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;padding:0 12px 3vh;background:var(--ink);z-index:2;text-align:center}
+#cortex{width:min(580px,100%,70vh);height:min(354px,58vw,41vh);flex:none;touch-action:none;cursor:grab;outline-offset:-10px}
+#cortex:active{cursor:grabbing}
+#intro h2{font-size:clamp(27px,3.1vw,40px);letter-spacing:-.048em;line-height:1.15;font-weight:550;margin:12px 0 26px}
+#starters{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+#starters button{display:flex;gap:9px;align-items:center;font-size:14px;padding:11px 17px;font-weight:450}
+#starters svg{fill:none;stroke:var(--accent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
+#app .bottom-bar{padding:12px 16px max(3.8vh,env(safe-area-inset-bottom));width:min(100%,820px);margin:auto}
+#form{background:#1c1c21;border:1px solid #34343c;border-radius:32px;padding:9px;gap:4px}
+#form #more{background:#2a2a31;border:0}
+#form #send{background:var(--accent);color:#201c33;width:40px;height:40px}
+#text{min-width:0;flex:1;color:white}
+#text::placeholder{color:#97959f}
+#messages{max-width:800px;margin:auto;gap:14px}
+#messages .message{line-height:1.5;padding:12px 17px}
+#messages .organism .who{display:none}
+#messages .message a{color:var(--accent)}
+#extras{position:absolute;bottom:100%;left:16px;padding:10px;background:#202027;width:min(330px,90vw);border-radius:23px;box-shadow:0 12px 30px #0006}
+#extras .learning-strip{display:grid;height:auto;gap:6px;grid-template-columns:1fr;overflow:visible;margin:6px 0 0}
+#extras button{font-size:14px;width:100%;height:auto;padding:12px;border-radius:14px}
+#app dialog.sheet{background:#19191f;border:1px solid #33333b}
+#app .sheet-title{background:#19191f}
+#app .sheet button{background:#313139}
+#app .sheet button.primary{background:#484077}
+#memoryDialog .sheet-inner{padding:18px;overflow:auto;max-height:75vh}
+#records h3{margin:18px 0 6px;color:var(--accent)}
+#records div{padding:10px 0;border-bottom:1px solid #ffffff10;overflow-wrap:anywhere}
+#mapInfo{max-width:530px;color:#aaa8b6}
+#eventName{font-size:22px;text-transform:capitalize;color:white}
+#evidence{overflow-wrap:anywhere;max-height:14vh;overflow:auto;color:var(--accent);margin:10px 0;white-space:pre-line}
+@media(max-width:560px){
+ #app .chatbar{padding: max(15px,env(safe-area-inset-top)) 14px 10px}
+ .bar-inner{gap:6px}.contact{gap:7px}.contact h1{font-size:16px}
+ #starters{gap:6px}#starters button{font-size:12px;padding:9px;gap:5px}#starters svg{width:15px;height:15px}
+ #app .bottom-bar{padding:8px 12px max(16px,env(safe-area-inset-bottom))}
+ #form{padding:6px}#text{font-size:16px!important}
+ #cortex{height:min(70vw,39vh)}
+}
+@media(max-height:510px){#welcome{justify-content:flex-start;padding-bottom:12px}#cortex{height:28vh}#intro h2{font-size:22px;margin:0 0 10px}}
