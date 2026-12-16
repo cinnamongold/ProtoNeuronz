@@ -13,11 +13,19 @@ try{
   const ctx=await browser.newContext({viewport,isMobile:viewport.width<500,hasTouch:viewport.width<500}),page=await ctx.newPage(),errors=[],external=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(url))external.push(r.url());});
   await page.goto(url);await page.locator('#send:enabled').waitFor({timeout:30000});
-  await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:"pnz-"+viewport.width+".png"});
+  await page.waitForFunction(()=>document.querySelector("#cellId").options.length===160);await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:"pnz-"+viewport.width+".png"});
   async function ask(text){const n=await page.locator('#messages .organism').count();await page.locator('#text').fill(text);await page.locator('#send').click();await page.waitForFunction(n=>document.querySelectorAll('#messages .organism').length>n,n,{timeout:15000});await page.locator('#send:enabled').waitFor();return page.locator('#messages .organism').last().innerText();}
   const reply=await ask('hello there');assert.ok(reply.length>12&&!reply.includes('Enable local language'));assert.ok((await ask('sum of 2,3,4')).includes('9'));await ask('a zorb is a glimmer');await ask('a glimmer is a widget');assert.ok((await ask('is a zorb a widget?')).includes('yes'));
-  await ask('1 crate = 12 boxes');await ask('1 box = 5 apples');assert.match(await ask('3 crates to apples'),/180/);await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:'pnz-chat-'+viewport.width+'.png'});await page.click('#mapButton');await page.locator('#evidence').getByText(/12 boxes/).waitFor();await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:'pnz-map-'+viewport.width+'.png'});await page.click('#mapButton');await page.click('#libraryButton');await page.fill('#filterMemory','crate');assert.ok((await page.innerText('#records')).includes('crate'));await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:'pnz-memory-'+viewport.width+'.png'});await page.click('#memoryDialog [data-close]');
-  await page.locator('#openLab').click();assert.ok(await page.locator('#labDialog').isVisible());
+  await ask('1 crate = 12 boxes');await ask('1 box = 5 apples');assert.match(await ask('3 crates to apples'),/180/);await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:'pnz-chat-'+viewport.width+'.png'});await page.click('#mapButton');await page.locator('#cellRole').getByText(/Input neuron/).waitFor()
+  assert.equal(await page.locator('#cellId option').count(),160)
+  await page.click('#nextCell')
+  assert.equal(await page.inputValue('#cellId'),'1')
+  await page.locator('#mapInfo summary').last().click()
+  await page.locator('#evidence').getByText(/12 boxes/).waitFor();await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:'pnz-map-'+viewport.width+'.png'});await page.click('#mapButton');await page.click('#libraryButton');await page.fill('#filterMemory','crate');assert.ok((await page.innerText('#records')).includes('crate'));await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:'pnz-memory-'+viewport.width+'.png'});await page.click('#memoryDialog [data-close]');
+  await page.click('#openSettings')
+  assert.ok(await page.isVisible('#settingsDialog'))
+  assert.ok(!await page.isVisible('#labDialog'))
+  await page.waitForFunction(()=>document.querySelector('#settingsDialog').getAnimations().length===0)
   await page.locator('#log').scrollIntoViewIfNeeded();await page.screenshot({path:'pnz-log-'+viewport.width+'.png'})
   for(const full of [false,true]){
    if(full){
@@ -33,7 +41,10 @@ try{
    else assert.doesNotMatch(JSON.stringify(log),/zorb|apples|privateData/i)
    assert.equal(await page.isChecked('#include'),false)
   }
-  await page.locator('#labDialog [data-close]').click();
+  await page.click('#openLab')
+  assert.ok(await page.isVisible('#labDialog'))
+  await page.click('#labDialog [data-close]')
+  await page.click('#settingsDialog [data-close]')
   await page.waitForFunction(()=>document.getElementById('storage').textContent.includes('saved locally'),null,{timeout:20000});
   await page.reload();await page.locator('#send:enabled').waitFor({timeout:30000});assert.ok((await ask('is a zorb a widget?')).includes('yes'));assert.match(await ask('4 crates to apples'),/240/);assert.equal(external.length,0);assert.deepEqual(errors,[]);await ctx.close();console.log('browser smoke passed',viewport);
  }

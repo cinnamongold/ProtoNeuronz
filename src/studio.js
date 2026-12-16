@@ -1,17 +1,17 @@
-let mapOpen=false,operation=null,records={},yaw=-.16,tilt=.15,cloud
+let mapOpen=false,operation=null,records={},net=null,cell=0,detail=null,hit=[]
 const surface=$('cortex')
 function resetMap(n){
  mapOpen=false;operation=null;records={};$('welcome').hidden=!!n
  $('mapButton').setAttribute('aria-pressed','false')
  $('intro').hidden=false;$('mapInfo').hidden=true
- $('researchAllowed').checked=false;$('webToggle').textContent='Wikipedia · Off'
+ $('researchAllowed').checked=false;$('autoLookup').checked=false;$('autoLookup').disabled=true;cell=0;net=null;detail=null;post('circuit')
  if(!n)requestAnimationFrame(paint)
 }
 function receiveMap(m){
  if(m.memory)records=m.memory
  if(m.kind)operation=m
  if($('memoryDialog').open){if(m.memory)listMemory();else post('memory_view')}
- if(mapOpen)paint()
+ if(mapOpen)describeCell()
 }
 function listMemory(){
  const host=$('records'),query=$('filterMemory').value.toLowerCase()
@@ -30,99 +30,125 @@ $('mapButton').onclick=()=>{
  mapOpen=!mapOpen;$('mapButton').setAttribute('aria-pressed',mapOpen)
  $('welcome').hidden=!mapOpen&&!!sourceThread.querySelector('.message')
  $('intro').hidden=mapOpen;$('mapInfo').hidden=!mapOpen
- if(!$('welcome').hidden)paint()
+ if(!$('welcome').hidden){paint();post('circuit')}
 }
 $('more').onclick=()=>{
  const open=$('extras').hidden;$('extras').hidden=!open;$('more').setAttribute('aria-expanded',open)
 }
-$('webToggle').onclick=()=>{
- const enable=!$('researchAllowed').checked
- if(enable&&!confirm('Allow Wikipedia this session? Explicit lookups send the requested topic. Unknown questions about built-in public science and education topics can also send that topic automatically. Chat history stays local.'))return
- $('researchAllowed').checked=enable
- post('research_permission',{value:enable,auto:enable})
- $('webToggle').textContent=enable?'Wikipedia · On':'Wikipedia · Off'
-}
-$('researchAllowed').addEventListener('change',()=>{$('webToggle').textContent=$('researchAllowed').checked?'Wikipedia · Explicit only':'Wikipedia · Off'})
 for(const b of document.querySelectorAll('[data-draft]'))b.onclick=()=>{
- if(b.dataset.draft.startsWith('Look')&&!$('researchAllowed').checked)$('webToggle').click()
+ if(b.dataset.draft.startsWith('Look')&&!$('researchAllowed').checked)$('openSettings').click()
  $('text').value=b.dataset.draft;$('text').focus()
 }
 document.addEventListener('click',e=>{
  if(!$('extras').hidden&&!e.target.closest('#extras,#more')){$('extras').hidden=true;$('more').setAttribute('aria-expanded','false')}
 })
-// Static cortex geometry. Fold depth is distance from a warped cell boundary.
-// Only the overlay encodes worker events. No idle frames or simulated spikes.
-function geometry(){
- let seed=37
- function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
- const {sin,cos,sqrt,abs}=Math,pts=[]
- for(const side of [-1,1]){
-  const seeds=Array.from({length:94},()=>[rand()*2.6-1.3,rand()*1.7-.85,rand()*.95])
-  for(let i=0;i<23000;i++){
-   const t=rand()*6.283,v=rand()*2-1,r=sqrt(1-v*v)
-   let x=1.14*r*cos(t),z=.48*(1+r*sin(t)),y=.78*v+.06*x
-   y-=.13*Math.exp(-((x+.24)**2)*10)*Math.max(0,-v)
-   y+=.19*Math.max(0,-v)*Math.max(x,0)
-   const a=x+.082*sin(8*y+3*x+z*5)+.035*sin(z*13-y*15),b=y+.075*sin(8*x+5*z)+.028*cos(x*17+y*7)
-   let d=8,e=8
-   for(const p of seeds){
-    const k=(p[0]-a)**2+(p[1]-b)**2+(p[2]-z)**2
-    if(k<d){e=d;d=k}else if(k<e)e=k
-   }
-   const fold=1-Math.exp(-14*(sqrt(e)-sqrt(d)))
-   const groove=Math.exp(-((y+.18-.23*x-.06*sin(7*x))**2)*430)*Math.min(1,Math.max(0,1.4+x*3))
-   const f=.9+.11*fold-.095*groove
-   pts.push([x*f,y*f,side*(z*f+.018),(.04+.96*fold**1.25)*(1-.83*groove),rand()])
-  }
-  for(let i=0;i<3800;i++){
-   const v=2*rand()-1,t=rand()*6.283,r=sqrt(1-v*v),ridge=.5+.45*cos(43*v+sin(t*3))
-   pts.push([.54+.38*r*cos(t),-.58+.255*v,side*(.21+.22*r*sin(t)),ridge*.72,rand()])
-  }
+// Two directed hops. Each node is a WASM cell, and every line comes from a synapse slot.
+function updateCircuit(m){
+ net=m
+ if(!net.a.length){$('cellRole').textContent='Neural engine unavailable';return}
+ if(cell>=net.a.length){detail=null;cell=0}
+ if($('cellId').options.length!==net.a.length){
+  $('cellId').replaceChildren()
+  for(let i=0;i<net.a.length;i++)$('cellId').add(new Option('#'+i,i))
  }
- for(let i=0;i<2200;i++){
-  const v=rand(),t=rand()*6.283
-  pts.push([.18+.145*v+.13*cos(t)*(1-.55*v),-.52-.475*v,.14*sin(t)*(1-.55*v),.42,rand()])
+ $('cellId').value=String(cell)
+ if(!detail||detail.id!==cell)post('cell_detail',{id:cell})
+ paint()
+}
+function showCell(m){
+ if(m.id!==cell)return
+ detail=m;describeCell()
+}
+function selectCell(id){
+ if(!net?.a.length)return
+ cell=(id+net.a.length)%net.a.length
+ $('cellId').value=String(cell)
+ detail=null;post('cell_detail',{id:cell});paint()
+}
+function linksFrom(id){
+ const out=[],k=net.targets.length/net.a.length
+ for(let j=0;j<k;j++){
+  const slot=id*k+j
+  out.push({id:net.targets[slot],weight:net.weights[slot]})
  }
- return pts
+ return out
+}
+function describeCell(){
+ if(!net||!detail||detail.id!==cell)return
+ const links=linksFrom(cell).sort((a,b)=>b.weight-a.weight)
+ const incoming=net.targets.reduce((n,x)=>n+(x===cell),0)
+ const live=latest?.cognition?.neuralEnabled&&latest.mode!=='paused'
+ setText($('cellRole'),detail.role+' · '+(live?'Running':'Paused'))
+ setText($('purpose'),detail.purpose)
+ setText($('wiring'),incoming+' incoming · '+links.length+' outgoing · strongest to #'+links[0].id+' ('+links[0].weight.toFixed(2)+')')
+ const words=detail.words.length?'Input examples from the neural vocabulary: '+detail.words.join(', ')+'. ':detail.sensory?'No matching neural vocabulary yet. ':''
+ setText($('connections'),words+'This cell feeds signal '+detail.channel+' in the word predictor, shared by '+detail.shared+' cells including this one. No individual word meaning has been established. The chat decoder runs separately.\n\nOutgoing weights\n'+links.map(l=>'#'+l.id+'  '+(detail.inhibitory?'−':'+')+l.weight.toFixed(3)).join('   ·   '))
+ setText($('eventName'),operation?.kind||'No chat operation yet')
+ setText($('evidence'),operation?.labels.join('\n')||'')
 }
 function paint(){
- if($('welcome').hidden||!surface.clientWidth)return
- cloud??=geometry()
- const g=surface.getContext('2d'),d=Math.min(devicePixelRatio||1,2)
- const w=surface.width=surface.clientWidth*d,h=surface.height=surface.clientHeight*d
- const scale=Math.min(w/2.65,h/2.14),ca=Math.cos(yaw),sa=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt)
- const palette=Array.from({length:48},(_,i)=>'rgba('+(134+2*i)+','+(114+2.5*i)+',255,'+(.009+i*.019)+')')
-
- for(let i=0;i<cloud.length;i++){
-  const [x,y,z,fold,noise]=cloud[i],u=z*ca-x*sa,depth=u*ct+y*st
-  const px=w*.5+(x*ca+z*sa)*scale,py=h*.45-(y*ct-u*st)*scale
-  const light=(.76+.42*depth+.24*y-.12*x)*fold*(depth<-.1?.12:1)
-  const size=(.65+noise*1.15)*scale/162
-  g.fillStyle=palette[Math.max(0,Math.min(47,Math.floor(light*47)))]
-  g.fillRect(px,py,size,size)
+ if($('welcome').hidden||!surface.clientWidth||!net?.a.length)return
+ const d=Math.min(2,devicePixelRatio||1),w=surface.clientWidth,h=surface.clientHeight
+ surface.width=w*d;surface.height=h*d
+ const g=surface.getContext('2d')
+ g.scale(d,d)
+ const x=w/2,y=h/2,rx=w*.44,ry=h*.46,small=w<430
+ const root={id:cell,x,y},first=[],second=[],known=new Map([[cell,root]]),paths=[]
+ const point=(id,t,r)=>({id,x:x+rx*r*Math.cos(t),y:y+ry*r*Math.sin(t)})
+ const direct=linksFrom(cell)
+ for(const [i,link] of direct.entries()){
+  const p=known.get(link.id)||point(link.id,i*2*Math.PI/direct.length-Math.PI/2,.56)
+  if(!known.has(p.id)){known.set(p.id,p);first.push(p)}
+  paths.push([root,p,link.weight,true])
  }
- if(!mapOpen)return
- $('eventName').textContent=operation?.summary?.includes('→')?operation.summary:operation?.kind||'No activity yet'
- $('evidence').textContent=operation?.labels.join('\n')||'Send a message to see the next operation.'
- if(!operation)return
- const path=operation.labels.map(s=>{
-  let k=0;for(const ch of s)k=(Math.imul(k,31)+ch.charCodeAt(0))>>>0
-  const [x,y,z]=cloud[k%cloud.length],u=z*ca-x*sa
-  return [w*.5+(x*ca+z*sa)*scale,h*.45-(y*ct-u*st)*scale]
- })
- g.strokeStyle='#9af8ec';g.lineWidth=d*1.4;g.beginPath()
- for(const [x,y] of path)g.lineTo(x,y)
- g.stroke()
- for(const [x,y] of path){g.fillStyle='#99ffeb44';g.beginPath();g.arc(x,y,10*d,0,7);g.fill();g.fillStyle='#bdfff6';g.beginPath();g.arc(x,y,4*d,0,7);g.fill()}
+ for(const p of first)for(const link of linksFrom(p.id)){
+  if(!known.has(link.id)){
+   const q={id:link.id};known.set(q.id,q);second.push(q)
+  }
+  paths.push([p,known.get(link.id),link.weight,false])
+ }
+ second.forEach((p,i)=>Object.assign(p,point(p.id,i*Math.PI*2/second.length-Math.PI/2-.21,1)))
+ function color(id){return net.types[id]?'#ffac8d':id<96?'#b9adff':'#78d8dc'}
+ for(const [a,b,weight,main] of paths.reverse()){
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1
+  g.strokeStyle=g.fillStyle=color(a.id)
+  g.globalAlpha=main?.48+Math.min(.45,weight*.1):.13+Math.min(.28,weight*.065)
+  g.lineWidth=main?1+Math.min(2.3,weight*.52):.5+Math.min(1,weight*.21)
+  g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()
+  if(main){
+   g.save();g.translate(b.x-dx/len*(small?18:23),b.y-dy/len*(small?18:23))
+   g.rotate(Math.atan2(dy,dx));g.beginPath();g.moveTo(3,0);g.lineTo(-4,-3.4);g.lineTo(-4,3.4);g.closePath();g.fill();g.restore()
+  }
+ }
+ g.globalAlpha=1;g.textAlign='center';g.textBaseline='middle';hit=[]
+ for(const p of [...second,...first,root]){
+  const focus=p===root,near=focus||first.includes(p),r=focus?(small?23:28):near?(small?11:14):(small?2.6:3.7)
+  const ink=color(p.id),active=Math.min(1,Math.max(0,net.a[p.id]))
+  function disk(radius,fill){g.beginPath();g.arc(p.x,p.y,radius,0,Math.PI*2);g.fillStyle=fill;g.fill()}
+  if(active>.01||focus)disk(r+5+active*7,ink+'30')
+  disk(r,ink)
+  if(near){
+   if(!focus)disk(r-1.3,'#171620')
+   g.fillStyle=focus?'#141222':ink
+   g.font=(focus?'600 14px':small?'9px':'11px')+' system-ui'
+   g.fillText((focus?'#':'')+p.id,p.x,p.y)
+  }
+  hit.push({...p,r})
+ }
+ describeCell()
 }
-let drag=null,frame=0
-function rotate(x,y){
- yaw+=x;tilt=Math.max(-1.5,Math.min(1.5,tilt+y))
- if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint()})
+$('prevCell').onclick=()=>selectCell(cell-1)
+$('nextCell').onclick=()=>selectCell(cell+1)
+$('cellId').onchange=()=>selectCell(Number($('cellId').value))
+surface.onclick=e=>{
+ const box=surface.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top
+ const best=hit.map(p=>({...p,d:Math.hypot(x-p.x,y-p.y)})).filter(p=>p.d<=Math.max(10,p.r+2)).sort((a,b)=>a.d-b.d)[0]
+ if(!mapOpen)$('mapButton').click()
+ if(best)selectCell(best.id)
 }
-surface.onpointerdown=e=>{surface.setPointerCapture(e.pointerId);drag=e}
-surface.onpointermove=e=>{if(drag){rotate((e.clientX-drag.clientX)*.01,(e.clientY-drag.clientY)*.01);drag=e}}
-surface.onlostpointercapture=()=>drag=null
-surface.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();rotate(e.key==='ArrowRight'?.14:e.key==='ArrowLeft'?-.14:0,e.key==='ArrowUp'?-.14:e.key==='ArrowDown'?.14:0)}}
+surface.onkeydown=e=>{
+ if(e.key==='Enter'&&!mapOpen)$('mapButton').click()
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();selectCell(cell+(e.key==='ArrowLeft'?-1:1))}
+}
 new ResizeObserver(paint).observe(surface)
 if(chatLens)chatLens.hidden=true

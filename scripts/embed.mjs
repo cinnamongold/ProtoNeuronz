@@ -7,6 +7,7 @@ function replace(s,name,path){
  return s.slice(0,i)+start+'\n'+read(path)+'\n'+s.slice(j)
 }
 w=replace(w,'TRANSFER','src/transfer.js')
+w=replace(w,'CIRCUIT','src/circuit.js')
 w=replace(w,'DIAGNOSTICS','src/diagnostics.js')
 h=h.slice(0,a)+JSON.stringify(w)+h.slice(b)
 if(h.includes('/* STUDIO */'))h=replace(replace(h,'STUDIO','src/studio.js'),'STYLE','src/studio.css')

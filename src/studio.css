@@ -71,3 +71,34 @@ body,html,main#app{background:var(--ink);width:100%;color:#f4f3f7}
 #app .exportOption{display:flex;align-items:flex-start;gap:10px;padding:12px 4px;font-size:14px;text-align:left}
 .exportOption input{accent-color:var(--accent);width:18px;height:18px;flex:none;margin:2px}
 .exportOption small{display:block;color:#abaab7;font-size:12px}
+#cortex{cursor:pointer;touch-action:pan-y;width:min(550px,100%);height:min(352px,76vw,40vh)}
+#cortex:active{cursor:pointer}
+#welcome:has(#mapInfo:not([hidden])){justify-content:safe center;padding-block:12px}
+#mapInfo{width:min(100%,570px);font-size:14px;line-height:1.4}
+#mapInfo p{margin:5px auto;max-width:470px}
+#mapInfo #purpose{color:#e6e5ed}
+#cellRole{font-size:16px;color:var(--accent)}
+#cellChooser{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px auto 12px}
+#cellChooser button,#cellId{background:#202026;color:#eee;border:1px solid #ffffff13;border-radius:14px;min-height:36px;padding:4px 12px}
+#cellChooser button{font-size:21px;width:37px;line-height:1}
+#mapInfo details{font-size:13px;text-align:left;border-top:1px solid #ffffff14;margin:8px auto;padding:7px 4px 0;max-width:460px;white-space:pre-line}
+#mapInfo summary{cursor:pointer;color:#ccc8f6;margin-bottom:4px}
+#settingsDialog .sheet-inner{padding:0 18px 20px}
+#settingsDialog .sheet-title{padding:14px 0 10px;margin:0;border-radius:0}
+#settingsDialog h3{font-size:13px;font-weight:500;color:#aaaab6;margin:15px 12px 6px}
+#settingsDialog .prefGroup{background:#24242b;border-radius:17px;overflow:hidden}
+#settingsDialog .prefGroup>label,#settingsDialog .prefGroup>button{padding:12px 14px;width:100%;min-height:46px;background:none;display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;border-radius:0;margin:0;font-size:15px;font-weight:400;text-align:left}
+#settingsDialog .prefGroup>:not(:first-child){border-top:1px solid #ffffff0e}
+#settingsDialog .prefGroup>button{color:var(--accent)}
+#settingsDialog .prefGroup>button:hover{background:#ffffff07}
+#settingsDialog .prefGroup>button span{font-size:20px}
+#settingsDialog .prefGroup>label.exportOption{flex-direction:row-reverse}
+#settingsDialog input[type=checkbox]{appearance:none;flex:none;display:block;width:42px;height:25px;background:#47474e;border:0;border-radius:30px;padding:3px;margin:0;cursor:pointer}
+#settingsDialog input[type=checkbox]:before{content:"";display:block;width:19px;height:19px;background:#fff;border-radius:50%}
+#settingsDialog input[type=checkbox]:checked{background:#8271e1}
+#settingsDialog input[type=checkbox]:checked:before{transform:translateX(17px)}
+#settingsDialog input:disabled{opacity:.5}
+#settingsDialog small{color:#aeacba;font-size:12px;display:block;line-height:1.4;margin-top:4px}
+#settingsDialog .sheet-inner>small{margin:6px 12px}
+#settingsDialog .prefGroup>[hidden]{display:none!important}
+#app #settingsDialog{width:min(500px,calc(100% - 20px))}

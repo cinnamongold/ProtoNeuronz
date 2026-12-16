@@ -143,7 +143,7 @@ async function integrate(text){
   if(cache.kind==='research')result=cache;
   else if(related)result=related;
   else if(autoTopics&&researchAllowed&&publicTopics.has(topic)){result=await researchPublic(topic);markRoute('auto-research')}
-  else if(publicTopics.has(topic)&&!researchAllowed)result={kind:'unknown',text:'I don’t know that yet. You can enable Wikipedia in the + menu.'};
+  else if(publicTopics.has(topic)&&!researchAllowed)result={kind:'unknown',text:'I don’t know that yet. You can enable Wikipedia in Settings.'};
  }
  if(result.facts?.length===1&&result.kind==='teaching'&&result.facts[0].rel==='name'&&result.facts[0].subject!=='@user')language.topic=result.facts[0].value
  if(result.episodes)trace=result.episodes
