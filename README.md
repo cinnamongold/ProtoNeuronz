@@ -2,7 +2,7 @@
 
 An experiment in growing an artificial brain from scratch, inspired by [R74n's ProtoCog](https://r74n.com/mini/protocog).
 
-## v0.8.2 development branch
+## v0.8.5
 
 The [production page](https://cinnamongold.github.io/ProtoNeuronz/) may run an earlier release. Serve this checkout with `python -m http.server 8000` and open http://localhost:8000. Browser storage belongs to each origin. Export a .pnb in Settings before switching origins or importing a different brain.
 
@@ -10,7 +10,7 @@ Conversation runs locally. Open the neuron inspector with the brain button, brow
 
 ### Reading the neuron diagram
 
-The central ID is the selected cell. Arrows point toward its direct targets. Thin lines continue one more synapse outward, sometimes back to cells already shown. Line width follows the recorded weight. Positions are for readability. Select a node or use the number picker to inspect any cell, including ones outside the current neighborhood. The inspector reports incoming and outgoing counts, the strongest output, connection weights and the shared signal used by the separate neural word predictor. The last chat operation is listed separately because the chat decoder does not use this circuit.
+Fit all shows every simulated neuron. Select one to see arrows for its outgoing synapses. Line width follows the recorded weight. Use the zoom buttons, plus and minus on a focused map, or Ctrl/Command and the scroll wheel. Drag to pan when zoomed in. The inspector describes each cell’s measured inputs, strongest sources, targets, activity, and shared signal channel. The last chat operation appears separately because the chat decoder runs independently.
 
 Input cells share stimulation patterns across words. Teal cells excite their neighbors and orange cells inhibit them. Input cells also excite their targets. A paused network still has real connections but does not advance. To run it, use Settings → Advanced Lab → Cognitive inspector → Neural simulation. The simulation consumes extra resources. No single cell has been proven to represent a unique concept.
 
@@ -179,3 +179,19 @@ In Settings, select **Export diagnostics .pnz**. A default export includes decis
 For analysis, start at diagnostics.flags and diagnostics.outcomes. Filter events to turn_trace. Match session plus turn to the stimulus sequence. Use stages to separate lookup misses from generation and network latency. Classifier scores are routing signals. A decoder-without-evidence flag can be normal in a greeting. Check the checkpoint and error events for failed saves. Traces share the existing 3,000-event window and the report includes dropped event counts.
 
 Run node tests/context.mjs and node tests/diagnostics.mjs. The new working memory covers simple aliases, quoted history, follow-up requests for evidence and arithmetic paraphrases. It can confuse ambiguous references and cannot recover forgotten conversations. Casual generation is still vocabulary-limited.
+
+
+### Learn and test a rule chain
+
+Send each line as its own message. Names and predicates are terms you define.
+
+    learn logic: owns(mira, key)
+    learn logic: assigned(mira, lab)
+    learn logic: owns(?person, key) & assigned(?person, ?room) -> can_open(?person, ?room)
+    learn logic: can_open(?person, ?room) & sealed(?room) -> !can_open(?person, ?room)
+    prove: can_open(mira, lab)
+    suppose: sealed(lab) => can_open(mira, lab)
+
+PNZ joins rules on shared variables, includes relevant facts from ordinary chat, and exposes supporting steps. The scenario reports both sides because the supplied rules conflict. Hypotheses are temporary. Use `forget logic:` followed by the original statement to remove it. The engine stores 256 entries and stops searches that exhaust its work budget. Open-ended dialogue still uses the small native decoder.
+
+Run `node tests/reasoning.mjs` to check novel staffing instances, recursive handoffs, shared-variable constraints, conflicts, evidence removal, and hypothetical isolation.

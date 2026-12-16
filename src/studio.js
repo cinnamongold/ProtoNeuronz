@@ -1,7 +1,8 @@
 let mapOpen=false,operation=null,records={},net=null,cell=0,detail=null,hit=[]
 const surface=$('cortex')
+let zoom=1, panX=0, panY=0, drag=null
 function resetMap(n){
- mapOpen=false;operation=null;records={};$('welcome').hidden=!!n
+ mapOpen=false;operation=null;records={};zoom=1;panX=panY=0;$('welcome').hidden=!!n
  $('mapButton').setAttribute('aria-pressed','false')
  $('intro').hidden=false;$('mapInfo').hidden=true
  $('researchAllowed').checked=false;$('autoLookup').checked=false;$('autoLookup').disabled=true;cell=0;net=null;detail=null;post('circuit')
@@ -16,7 +17,7 @@ function receiveMap(m){
 function listMemory(){
  const host=$('records'),query=$('filterMemory').value.toLowerCase()
  host.replaceChildren()
- for(const [key,label] of [['trace','Last evidence'],['claims','Reported relationships'],['notes','Wikipedia sources'],['units','Measurements']]){
+ for(const [key,label] of [['trace','Last evidence'],['logic','Learned logic'],['claims','Reported relationships'],['notes','Wikipedia sources'],['units','Measurements']]){
   const rows=(records[key]||[]).filter(s=>s?.toLowerCase().includes(query))
   if(!rows.length)continue
   const h=document.createElement('h3');h.textContent=label;host.append(h)
@@ -42,7 +43,7 @@ for(const b of document.querySelectorAll('[data-draft]'))b.onclick=()=>{
 document.addEventListener('click',e=>{
  if(!$('extras').hidden&&!e.target.closest('#extras,#more')){$('extras').hidden=true;$('more').setAttribute('aria-expanded','false')}
 })
-// Two directed hops. Each node is a WASM cell, and every line comes from a synapse slot.
+// Every dot maps to one cell in the worker snapshot.
 function updateCircuit(m){
  net=m
  if(!net.a.length){$('cellRole').textContent='Neural engine unavailable';return}
@@ -76,11 +77,19 @@ function linksFrom(id){
 function describeCell(){
  if(!net||!detail||detail.id!==cell)return
  const links=linksFrom(cell).sort((a,b)=>b.weight-a.weight)
- const incoming=net.targets.reduce((n,x)=>n+(x===cell),0)
+ const incoming=[]
+ for(let slot=0;slot<net.targets.length;slot++){
+  if(net.targets[slot]===cell)incoming.push({id:Math.floor(slot/links.length),weight:net.weights[slot]})
+ }
+ const excitatory=incoming.filter(link=>!net.types[link.id]).sort((a,b)=>b.weight-a.weight)
+ const inhibitory=incoming.filter(link=>net.types[link.id]).sort((a,b)=>b.weight-a.weight)
  const live=latest?.cognition?.neuralEnabled&&latest.mode!=='paused'
- setText($('cellRole'),detail.role+' · '+(live?'Running':'Paused'))
- setText($('purpose'),detail.purpose)
- setText($('wiring'),incoming+' incoming · '+links.length+' outgoing · strongest to #'+links[0].id+' ('+links[0].weight.toFixed(2)+')')
+ const type=detail.inhibitory?'reduces':'raises'
+ const sourceRole=detail.sensory?'Part of the shared token input pattern.':cell>=160?'Added as the circuit grew.':'Part of the original recurrent network.'
+ const influence=(link,action)=>link?'Neuron #'+link.id+' supplies its strongest '+action+' signal ('+link.weight.toFixed(3)+').':''
+ setText($('cellRole'),'#'+cell+' · '+detail.role+' · '+(live?'Running':'Paused'))
+ setText($('purpose'),[sourceRole,'When it fires, it '+type+' input current in '+new Set(links.map(link=>link.id)).size+' target cells. Its strongest output goes to #'+links[0].id+' at weight '+links[0].weight.toFixed(3)+'.',influence(excitatory[0],'excitatory'),influence(inhibitory[0],'inhibitory')].filter(Boolean).join(' '))
+ setText($('wiring'),excitatory.length+' excitatory inputs · '+inhibitory.length+' inhibitory inputs · '+links.length+' outgoing synapses · activity '+net.a[cell].toFixed(3))
  const words=detail.words.length?'Input examples from the neural vocabulary: '+detail.words.join(', ')+'. ':detail.sensory?'No matching neural vocabulary yet. ':''
  setText($('connections'),words+'This cell feeds signal '+detail.channel+' in the word predictor, shared by '+detail.shared+' cells including this one. No individual word meaning has been established. The chat decoder runs separately.\n\nOutgoing weights\n'+links.map(l=>'#'+l.id+'  '+(detail.inhibitory?'−':'+')+l.weight.toFixed(3)).join('   ·   '))
  setText($('eventName'),operation?.kind||'No chat operation yet')
@@ -88,65 +97,104 @@ function describeCell(){
 }
 function paint(){
  if($('welcome').hidden||!surface.clientWidth||!net?.a.length)return
- const d=Math.min(2,devicePixelRatio||1),w=surface.clientWidth,h=surface.clientHeight
- surface.width=w*d;surface.height=h*d
- const g=surface.getContext('2d')
- g.scale(d,d)
- const x=w/2,y=h/2,rx=w*.44,ry=h*.46,small=w<430
- const root={id:cell,x,y},first=[],second=[],known=new Map([[cell,root]]),paths=[]
- const point=(id,t,r)=>({id,x:x+rx*r*Math.cos(t),y:y+ry*r*Math.sin(t)})
- const direct=linksFrom(cell)
- for(const [i,link] of direct.entries()){
-  const p=known.get(link.id)||point(link.id,i*2*Math.PI/direct.length-Math.PI/2,.56)
-  if(!known.has(p.id)){known.set(p.id,p);first.push(p)}
-  paths.push([root,p,link.weight,true])
- }
- for(const p of first)for(const link of linksFrom(p.id)){
-  if(!known.has(link.id)){
-   const q={id:link.id};known.set(q.id,q);second.push(q)
+ const density=Math.min(2,devicePixelRatio||1),width=surface.clientWidth,height=surface.clientHeight
+ surface.width=width*density;surface.height=height*density
+ const context=surface.getContext('2d')
+ context.scale(density,density)
+ const columns=32,rows=Math.ceil(net.a.length/columns)
+ const spacing=Math.min((width-24)/columns,(height-24)/rows)
+ context.fillStyle='#15151e'
+ context.fillRect(0,0,width,height)
+ const positions=Array.from(net.a,(_,id)=>({
+  id,
+  x:width/2+panX+(id%columns-(columns-1)/2)*spacing*zoom,
+  y:height/2+panY+(Math.floor(id/columns)-(rows-1)/2)*spacing*zoom
+ }))
+ const color=id=>net.types[id]?'#ffac8d':id<96?'#b9adff':'#78d8dc'
+ const root=positions[cell],targets=new Set()
+ for(const {id,weight} of linksFrom(cell)){
+  targets.add(id)
+  const target=positions[id]
+  if(!target||target===root)continue
+  const angle=Math.atan2(target.y-root.y,target.x-root.x)
+  const endX=target.x-Math.cos(angle)*5,endY=target.y-Math.sin(angle)*5
+  context.strokeStyle=color(cell)
+  context.globalAlpha=.28+Math.min(.5,weight*.09)
+  context.lineWidth=Math.min(3,.6+weight*.35)
+  context.beginPath();context.moveTo(root.x,root.y);context.lineTo(endX,endY)
+  for(const sign of [-1,1]){
+   context.moveTo(endX,endY)
+   context.lineTo(endX-5*Math.cos(angle+sign*.5),endY-5*Math.sin(angle+sign*.5))
   }
-  paths.push([p,known.get(link.id),link.weight,false])
+  context.stroke()
  }
- second.forEach((p,i)=>Object.assign(p,point(p.id,i*Math.PI*2/second.length-Math.PI/2-.21,1)))
- function color(id){return net.types[id]?'#ffac8d':id<96?'#b9adff':'#78d8dc'}
- for(const [a,b,weight,main] of paths.reverse()){
-  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1
-  g.strokeStyle=g.fillStyle=color(a.id)
-  g.globalAlpha=main?.48+Math.min(.45,weight*.1):.13+Math.min(.28,weight*.065)
-  g.lineWidth=main?1+Math.min(2.3,weight*.52):.5+Math.min(1,weight*.21)
-  g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()
-  if(main){
-   g.save();g.translate(b.x-dx/len*(small?18:23),b.y-dy/len*(small?18:23))
-   g.rotate(Math.atan2(dy,dx));g.beginPath();g.moveTo(3,0);g.lineTo(-4,-3.4);g.lineTo(-4,3.4);g.closePath();g.fill();g.restore()
+ hit=[]
+ for(const point of positions){
+  if(point.x<0||point.x>width||point.y<0||point.y>height)continue
+  const selected=point.id===cell
+  const radius=selected?5:Math.min(4,Math.max(1.3,spacing*zoom*.23))
+  context.globalAlpha=selected||targets.has(point.id)?1:.68
+  context.fillStyle=color(point.id)
+  context.beginPath();context.arc(point.x,point.y,radius,0,Math.PI*2);context.fill()
+  if(selected||zoom>=3){
+   context.font='10px system-ui'
+   context.fillStyle='#eee'
+   context.fillText('#'+point.id,point.x+6,point.y-4)
   }
+  hit.push({...point,r:radius})
  }
- g.globalAlpha=1;g.textAlign='center';g.textBaseline='middle';hit=[]
- for(const p of [...second,...first,root]){
-  const focus=p===root,near=focus||first.includes(p),r=focus?(small?23:28):near?(small?11:14):(small?2.6:3.7)
-  const ink=color(p.id),active=Math.min(1,Math.max(0,net.a[p.id]))
-  function disk(radius,fill){g.beginPath();g.arc(p.x,p.y,radius,0,Math.PI*2);g.fillStyle=fill;g.fill()}
-  if(active>.01||focus)disk(r+5+active*7,ink+'30')
-  disk(r,ink)
-  if(near){
-   if(!focus)disk(r-1.3,'#171620')
-   g.fillStyle=focus?'#141222':ink
-   g.font=(focus?'600 14px':small?'9px':'11px')+' system-ui'
-   g.fillText((focus?'#':'')+p.id,p.x,p.y)
-  }
-  hit.push({...p,r})
- }
+ setText($('mapScale'),net.a.length+' neurons · '+Math.round(zoom*100)+'%')
  describeCell()
+}
+function zoomMap(scale,x=surface.clientWidth/2,y=surface.clientHeight/2){
+ const next=Math.min(12,Math.max(1,zoom*scale)),ratio=next/zoom
+ panX=next===1?0:(panX+surface.clientWidth/2-x)*ratio+x-surface.clientWidth/2
+ panY=next===1?0:(panY+surface.clientHeight/2-y)*ratio+y-surface.clientHeight/2
+ zoom=next
+ paint()
+}
+$('zoomIn').onclick=()=>zoomMap(1.5)
+$('zoomOut').onclick=()=>zoomMap(1/1.5)
+$('zoomFit').onclick=()=>zoomMap(0)
+surface.addEventListener('wheel',event=>{
+ if(!mapOpen||(!event.ctrlKey&&!event.metaKey))return
+ event.preventDefault()
+ zoomMap(Math.exp(-event.deltaY*.008),event.offsetX,event.offsetY)
+},{passive:false})
+surface.onpointerdown=event=>{
+ if(!event.isPrimary||event.button!==0){drag=null;return}
+ drag={id:event.pointerId,x:event.clientX,y:event.clientY,panX,panY,moved:false}
+ surface.setPointerCapture(event.pointerId)
+}
+surface.onpointermove=event=>{
+ if(drag?.id!==event.pointerId)return
+ const x=event.clientX-drag.x,y=event.clientY-drag.y
+ if(Math.hypot(x,y)>5)drag.moved=true
+ if(zoom===1||!drag.moved)return
+ panX=Math.max(-surface.clientWidth*zoom/2, Math.min(surface.clientWidth*zoom/2,drag.panX+x))
+ panY=Math.max(-surface.clientHeight*zoom/2, Math.min(surface.clientHeight*zoom/2,drag.panY+y))
+ paint()
+}
+surface.onpointercancel=()=>{drag=null}
+surface.onpointerup=event=>{
+ if(drag?.id!==event.pointerId)return
+ const wasDrag=drag.moved
+ drag=null
+ if(!wasDrag)pickCell(event)
 }
 $('prevCell').onclick=()=>selectCell(cell-1)
 $('nextCell').onclick=()=>selectCell(cell+1)
 $('cellId').onchange=()=>selectCell(Number($('cellId').value))
-surface.onclick=e=>{
+function pickCell(e){
  const box=surface.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top
  const best=hit.map(p=>({...p,d:Math.hypot(x-p.x,y-p.y)})).filter(p=>p.d<=Math.max(10,p.r+2)).sort((a,b)=>a.d-b.d)[0]
  if(!mapOpen)$('mapButton').click()
  if(best)selectCell(best.id)
 }
 surface.onkeydown=e=>{
+ if(e.key==='+'||e.key==='='){e.preventDefault();zoomMap(1.5)}
+ if(e.key==='-'){e.preventDefault();zoomMap(1/1.5)}
+ if(e.key==='0'){e.preventDefault();zoomMap(0)}
  if(e.key==='Enter'&&!mapOpen)$('mapButton').click()
  if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();selectCell(cell+(e.key==='ArrowLeft'?-1:1))}
 }

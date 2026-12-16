@@ -119,7 +119,7 @@ function transfer(raw,all){
  return {kind:'unknown',text:'I don’t know of a causal link here.'};
 }
 function inspectMemory(){
- return {units:measures.filter(x=>!x.old).map(x=>x.source),claims:activeFacts().map(x=>x.source),notes:externalNotes.map(x=>x.title+' · '+x.at),trace};
+ return {logic:learnedLogic.slice(),units:measures.filter(x=>!x.old).map(x=>x.source),claims:activeFacts().map(x=>x.source),notes:externalNotes.map(x=>x.title+' · '+x.at),trace};
 }
 async function integrate(text){
  const original=text,explicit=researchIntent(text);
@@ -132,6 +132,7 @@ async function integrate(text){
  else for(const [stage,fn] of [
    ['source-cache',()=>cachedResearch(text)],['recent-conversation',()=>recallTurn(original)],
    ['conversation-repair',()=>repairConversation(original)],
+   ['learned-logic',()=>reasonTurn(text)],
    ['transfer',()=>transfer(text,activeFacts())],['reference-resolution',()=>resolveReferences(text)],
    ['cognitive-runtime',()=>cognitiveDialogue(text)]]){
   result=fn();markRoute(stage,!!result);if(result)break

@@ -157,3 +157,9 @@ main#app {
   #app #form { min-height: 0; padding-block: 2px; }
   #app #cortex { height: min(140px, 39cqh); }
 }
+#app { touch-action: manipulation; }
+#cortex { touch-action: none; cursor: grab; border-radius: 16px; }
+#cortex:active { cursor: grabbing; }
+#mapControls { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px; }
+#mapControls button { min-height:36px; min-width:36px; background:#202026; }
+#mapScale { margin-inline-end:6px; }
