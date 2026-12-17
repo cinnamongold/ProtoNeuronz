@@ -18,9 +18,10 @@ function restoreRoutines(rows){
   if(typeof name==='string'&&/^[a-z][a-z0-9 -]{0,39}$/.test(name)&&Array.isArray(steps)&&steps.length&&steps.length<=12&&steps.every(s=>allowedSteps.has(s)))routines.set(name,steps.slice())
  }
 }
+const motionSeparator=/(?:,\s*(?:and )?(?:then )?| (?:and then|then|and) )/
 function motionPlan(input,issue={}){
  const steps=[]
- for(let part of input.split(/(?:,\s*(?:and )?(?:then )?| (?:and then|then|and) )/)){
+ for(let part of input.split(motionSeparator)){
   part=part.trim().replace(/^(?:begin|start|keep|please) /,'').replace(/\b(front|back) flip\b/g,'$1flip').replace(/^(?:do|perform|show me|make|try|use) /,'').replace(/^(?:a|an|the) /,'')
   const repeat=part.match(/ (twice|thrice|[1-9] times?)$/)
   const count=repeat?({twice:2,thrice:3}[repeat[1]]||parseInt(repeat[1])):1
@@ -35,13 +36,9 @@ function motionPlan(input,issue={}){
 function motionEvidence(n){return /\b(?:rotat\w*|jump\w*|movements?|motion|turns?|axis|spinning|revolv\w*)\b/i.test(n.extract)}
 function actionTurn(raw){
  const text=clauseText(raw)
- const correction=text.match(/^(?:actually[, ]+|instead[, ]+|change it to |i meant )(.+)$/)
- const previous=pendingRoutine||lastRoutine
- const lesson=text.match(/^(?:when|whenever|if) i (?:say|type|write) ["“']([^"”']+)["”'][, ]+(?:then |you should )?(.+)$/)||
-  text.match(/^(?:when|whenever|if) i (?:say|type|write) ([a-z][a-z0-9 -]{0,39}?), (?:then |you should )?(.+)$/)||
-  text.match(/^(?:when|whenever|if) i (?:say|type|write) ([a-z0-9-]+) (.+)$/)||
-  text.match(/^([a-z][a-z0-9 -]{0,39}) means (.+)$/)||
-  (correction&&previous&&motionPlan(correction[1])?[null,previous.name,correction[1]]:null)
+ const intent=detectInstruction(text)
+ const lesson=intent?.lesson
+ if(intent?.incomplete)return {kind:'unknown',text:'I can only resolve part of that sequence. Could you show me the missing move?'}
  if(lesson){
   const name=lesson[1],issue={},steps=motionPlan(lesson[2],issue)
   if(!steps&&text.includes(' means '))return null
@@ -60,16 +57,7 @@ function actionTurn(raw){
   return {kind:'conversation',text:'Go for it. You can teach me a new rule, change one of the facts, then see if my answer changes.'}
  if(lastMotion&&/^(?:bruh|seriously|really|that was bad|that was wrong)$/.test(text))
   return {kind:'conversation',text:'I used the icon to show '+lastMotion.join(' → ')+'. Were you looking for an explanation of the movement instead?'}
- const challenge=/\byou (?:don'?t know how to|can not|still can not|didn'?t) /.exec(text)
- const request=(challenge?text.slice(challenge.index+challenge[0].length):text)
-  .replace(/^(?:now[, ]+)?(?:with|using|based on|given) (?:that|this|what you (?:found|learned|read))(?: information| knowledge| research)?[., ]+/,'')
-  .replace(/^(?:now|ok|okay|so|please)[, ]+/,'')
-  .replace(/^(?:(?:can|could|would|will) you|i (?:want|need) you to|i'd like you to|let's) /,'')
-  .replace(/^please /,'').replace(/ please$/,'')
- const learning=request.match(/^(?:learn|figure out) how to (.+)$/)
- const target=learning?.[1]||request
- const repeat=/^(?:again|do (?:that|it)(?: again)?|repeat that|try again)$/.test(target)
- const steps=repeat?lastMotion:motionPlan(target)
+ const {steps,target,repeat}=intent||{}
  if(steps){
   lastMotion=steps
   const expression=steps.findLast(step=>expressions.has(step))
@@ -78,12 +66,8 @@ function actionTurn(raw){
   const note=externalNotes.findLast(n=>motionEvidence(n)&&motionPlan(clauseText(n.query).replace(/^how to /,''))?.join()===steps.join())
   const source=note&&/\b(?:research|information|found|learned|read|using|based on)\b/.test(text)?
    '“'+note.title+'” describes '+note.extract.split(/(?<=[.!?])\s+/)[0].replace(/^[^.]{1,55}? (?:is|are) /i,'').slice(0,240)+'\nI can show the movement with my icon.\n':''
-  const prefix=challenge?'I can animate it here. ':learning?'I already have those moves. ':repeat?'One more time. ':''
+  const prefix=repeat?'One more time. ':''
   return {kind:'tool',motion:steps,text:source+prefix+steps.join(' → '),episodes:source?[note.title,'https://en.wikipedia.org/?curid='+note.id,steps.join(' → ')]:[steps.join(' → ')]}
- }
- if(learning||challenge&&/^do /.test(target)||/^(?:do|perform) (?:a|an) [a-z-]+$/.test(target)){
-  const name=target.replace(/^(?:do|perform) (?:a|an) /,'')
-  return {kind:'unknown',text:'I don’t know how to perform “'+name+'”. You can teach me a sequence like “when I say '+name+', jump then spin”.'}
  }
  if(/^(?:what (?:moves|actions|routines) (?:do you know|can you do)|list (?:your )?(?:moves|routines))$/.test(text))
   return {kind:'grounded',text:[...allowedSteps,...routines.keys()].join(', ')+'. You can combine them with “then”.'}
@@ -96,7 +80,7 @@ function sourceFollowup(raw){
  const q=clauseText(raw)
  if(!/^(?:and |so |how |what |why |where |when |who |which |does |is |are |can you explain |explain |tell me |summarize |using |based on )/.test(q))return null
  const terms=s=>[...new Set((s.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>w.length>2&&!/^(?:and|the|are|can|its|this|that|these|those|for|from|with|about|how|what|why|where|which|when|who|does|did|was|have|you|they|tell|more|give|explain|summarize|learned|found|read|research|information|using|based|source|article)$/.test(w)).map(unit))]
- if(/^(?:when|if|whenever) i (?:say|type|write) /.test(q))return null
+
  const keys=terms(q)
  const previous=chat.slice(0,-1).findLast(m=>m.role==='organism')?.text||''
  const links=new Set([...previous.matchAll(/https:\/\/en\.wikipedia\.org\/\?curid=(\d+)/g)].map(m=>m[1]))

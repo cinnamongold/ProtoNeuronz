@@ -122,8 +122,9 @@ function inspectMemory(){
  return {routines:[...routines].map(([name,steps])=>name+' → '+steps.join(' → ')),logic:learnedLogic.slice(),units:measures.filter(x=>!x.old).map(x=>x.source),claims:activeFacts().map(x=>x.source),notes:externalNotes.map(x=>x.title+' · '+x.at),trace};
 }
 async function integrate(text){
+ intentCandidate=null
  const original=text,explicit=researchIntent(text);
- if(!explicit)text=interpretTurn(text);
+ if(!explicit)text=embeddedCalculation(text)||interpretTurn(text);
  if(explicit)lastScale=null;
  const follow=/^\?+$/.test(text)||/^(why|how do you know|explain that)[?.!]*$/i.test(text);
  if(!follow)trace=[];
@@ -146,7 +147,13 @@ async function integrate(text){
    ['natural-reasoning',()=>naturalTurn(text)],
    ['natural-planning',()=>planConversation(text)],
    ['transfer',()=>transfer(text,activeFacts())],['reference-resolution',()=>resolveReferences(text)],
-   ['retained-source',()=>sourceFollowup(original)],['cognitive-runtime',()=>cognitiveDialogue(text)]]){
+   ['retained-source',()=>sourceFollowup(original)],
+   ['ambiguous-mention',()=>{
+    if(!intentCandidate||intentCandidate.run)return
+    const claim=parseClaim(text)
+    if(claim?.rel==='is'&&claim.subject.split(' ').length>2)
+     return {kind:'conversation',text:'I took “'+intentCandidate.steps.join(' → ')+'” as a mention. I can demonstrate it here if you meant it as a request.'}
+   }],['cognitive-runtime',()=>cognitiveDialogue(text)]]){
   result=fn();markRoute(stage,!!result);if(result)break
  }
  const topic=lookupTopic(text)

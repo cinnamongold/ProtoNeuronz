@@ -26,6 +26,12 @@ try{
   await ask('Sunrise')
   await page.locator('.motionReplay svg[aria-label="smile"]').waitFor()
   assert.match(await ask('How are you feeling?'),/happy/)
+  await ask('Cloud mode nod')
+  await page.getByText('I meant that as a command',{exact:true}).click()
+  await page.getByText('Learned as a request',{exact:true}).waitFor()
+  assert.match(await ask('Cloud mode spin'),/spin/)
+  await page.getByText('I was only mentioning it',{exact:true}).click()
+  await page.getByText('Learned as a mention',{exact:true}).waitFor()
   const reply=await ask('hello there');assert.ok(reply.length>0&&!reply.includes('Enable local language'));assert.ok((await ask('sum of 2,3,4')).includes('9'));await ask('a zorb is a glimmer');await ask('a glimmer is a widget');assert.ok((await ask('is a zorb a widget?')).includes('yes'));
   await ask('If someone carries a pass and works in a laboratory, then they can enter that laboratory.')
   await ask('West wing is a laboratory.')
@@ -101,7 +107,7 @@ try{
  }
  await host.close()
  console.log('Resizable embedded viewport passed at five sizes')
- const filename=resolve(root,'ProtoNeuronz-0.8.8.html')
+ const filename=resolve(root,'ProtoNeuronz-0.8.9.html')
  execFileSync(process.execPath,['scripts/portable.mjs',filename],{cwd:root})
  const local=await browser.newPage()
  await local.goto(pathToFileURL(filename).href)

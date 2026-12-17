@@ -166,3 +166,5 @@ main#app {
 .motionReplay{display:flex;align-items:center;gap:1rem;background:transparent;color:#aaaabb;border:0;padding:38px 1rem 12px;margin:0;font:inherit;font-size:.82rem;touch-action:manipulation}
 .motionReplay img{width:48px;height:48px;border-radius:14px}
 .motionReplay:disabled{color:transparent;opacity:1}
+.intentCorrection{display:block;color:#bbb4ed;background:none;border:0;min-height:40px;padding:.5rem 0;text-align:left;font:inherit;font-size:.83rem;cursor:pointer;touch-action:manipulation}
+.intentCorrection:disabled{color:#aaa;cursor:default}

@@ -289,3 +289,26 @@ function showMotion(steps){
  $('messages').scrollTop=$('messages').scrollHeight
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play()
 }
+
+// A correction concerns this phrasing, never a generic thumbs-up on a reply.
+let intentControl
+function offerLabel(m){
+ intentControl?.remove()
+ const host=$('messages').lastElementChild
+ if(!host?.classList.contains('organism'))return
+ const button=document.createElement('button')
+ button.className='intentCorrection'
+ button.type='button'
+ button.dataset.turn=String(m.id)
+ button.textContent=m.run?'I was only mentioning it':'I meant that as a command'
+ button.onclick=()=>{
+  button.disabled=true
+  post('labelIntent',{id:m.id,label:Number(!m.run)})
+ }
+ intentControl=button
+ host.append(button)
+ $('messages').scrollTop=$('messages').scrollHeight
+}
+function confirmLabel(m){
+ if(intentControl?.dataset.turn===String(m.id))intentControl.textContent=m.label?'Learned as a request':'Learned as a mention'
+}

@@ -8,6 +8,8 @@ function replace(s,name,path){
 }
 w=replace(w,'TRANSFER','src/transfer.js')
 w=replace(w,'AFFECT','src/affect.js')
+w=replace(w,'INTENT','src/intent.js')
+w=replace(w,'INTENT MODEL','src/intent-model.json')
 w=replace(w,'ACTIONS','src/actions.js')
 w=replace(w,'CONVERSATION','src/conversation.js')
 w=replace(w,'REASONING','src/reasoning.js')

@@ -2,7 +2,13 @@
 
 An experiment in growing an artificial brain from scratch, inspired by [R74n's ProtoCog](https://r74n.com/mini/protocog).
 
-## v0.8.8
+## v0.8.9
+
+The instruction detector runs locally in the worker. A trained 16-unit hidden layer classifies a proposed action in context as a mention, request, routine definition, edit or repeat. The same model can recognize a request around an arithmetic expression. Known movements, numeric syntax and sequence composition still have executable parsers. Other tools, including external research, retain their explicit routing. The classifier runs separately from the simulated spiking network.
+
+If the app misreads a motion request, use the small correction button under the latest reply. A positive correction plays the movement. PNZ stores up to 64 local examples with the action replaced by a placeholder. Corrections transfer to similar wording with different operands. Brain backups and full diagnostic exports may contain this surrounding text. Only the user can label a message.
+
+Rebuild with `node scripts/train-intent.mjs` followed by `node scripts/embed.mjs`. The training script contains synthetic labeled examples and generates candidate spans, including incorrect trigger boundaries. The checkpoint contains learned feature weights. Run `node tests/intent.mjs` for regression checks. These are development probes, not an independent benchmark of general language comprehension.
 
 Teach a visual routine with “When I say comet, jump then spin twice.” Try “comet”, “do that again”, “what moves do you know?” or “forget comet”. Up to 64 routines of 12 moves each are stored locally. Animations use the PNZ icon and respect reduced motion. Retrieved articles can inform follow-up answers. Only user messages can define routines.
 

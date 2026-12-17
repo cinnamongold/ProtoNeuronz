@@ -6,10 +6,15 @@ await new Function('self','postMessage','assert',w+`
 return (async()=>{
  const run=async text=>{chat.push({role:'user',text});const r=await integrate(text);chat.push({role:'organism',text:r.text});return r}
  const count=activeFacts().length
- for(const q of ['do a roll','I want you to do a roll','So what I’m gathering is that you don’t know how to do a roll','learn how to do a roll','now with that information. do a roll.']){
+ for(const q of ['do a roll','I want you to do a roll','learn how to do a roll','now with that information. do a roll.']){
   assert.deepEqual((await run(q)).motion,['roll'],q)
  }
  assert.equal(activeFacts().length,count)
+ const indirect=await run('So what I’m gathering is that you don’t know how to do a roll')
+ assert.ok(!indirect.motion)
+ assert.equal(activeFacts().length,count)
+ assert.ok(teachIntent(1))
+ assert.deepEqual((await run('So what I’m gathering is that you don’t know how to do a roll')).motion,['roll'])
  await run('When I say lunar landing, jump then nod twice.')
  await run('Orbit means spin, then lunar landing.')
  resetNative(nativeSnapshot())
