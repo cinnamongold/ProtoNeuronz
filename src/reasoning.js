@@ -52,7 +52,7 @@ function solveLogic(goal, assumptions = [], options = {}) {
   // Reuse simple facts learned in ordinary chat, with their original source.
   for (const fact of activeFacts()) {
     const term = value => value.replace(/\s+/g, '-')
-    const atom = readAtom((fact.negative ? '!' : '')+term(fact.rel)+'('+term(fact.subject)+','+term(fact.value)+')')
+    const atom = readAtom((fact.negative ? '!' : '')+term(fact.rel==='type'?'is':fact.rel)+'('+term(fact.subject)+','+term(fact.value)+')')
     if (atom && !tentative.has(atomKey(oppositeAtom(atom)))) add(atom, fact.source)
   }
   for (const atom of assumptions) add(atom, 'Assume '+formatAtom(atom))
