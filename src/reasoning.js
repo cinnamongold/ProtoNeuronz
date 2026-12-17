@@ -64,6 +64,11 @@ function solveLogic(goal, assumptions = [], options = {}) {
       return add(atom, rule.text, parents)
     }
     const premise = rule.premises[depth]
+    // A literal 'works in an office' already supplies the category.
+    // Named objects still require an independent membership fact.
+    const [variable,category]=premise.args
+    if(premise.name==='is'&&!premise.negative&&category&&variable==='?type_'+category.replaceAll('-','_')&&bindings[variable]===category)
+      return join(rule,depth+1,bindings,parents)
     let changed = false
     for (const entry of groups.get(bucket(premise)) || []) {
       if (--budget < 0) break

@@ -35,15 +35,13 @@ function renderClause(atom){
   return sentence[0].toUpperCase()+sentence.slice(1)
 }
 function parseClause(input, context={}, query=false){
-  let text=clauseText(input), modal='', negative=false
+  let text=clauseText(input), modal='', negative=false, copula=false
   if(/^(?:can|could|will|would|does|do|is|are) /.test(text)&&query){
     const space=text.indexOf(' ')
     const auxiliary=text.slice(0,space)
     text=text.slice(space+1)
     if(['is','are'].includes(auxiliary)){
-      const subject=text.match(/^(?:that person|that item|the same person|[\w-]+) /)?.[0]
-      if(!subject)return null
-      text=subject+'is '+text.slice(subject.length)
+      copula=true
     }else if(['can','could'].includes(auxiliary))modal='can_'
   }
   // Recognize a full, previously seen subject before falling back to a single noun.
@@ -53,6 +51,7 @@ function parseClause(input, context={}, query=false){
   if(!match)return null
   const subjectText=complete||match[1]
   let rest=complete?text.slice(complete.length+1):match[2]
+  if(copula)rest='is '+rest
   let subject
   if(subjectPronouns.test(subjectText))subject=context.subject||conversationFocus?.subject
   else if(context.rule&&genericSubject.test(subjectText))subject='?subject'
@@ -79,7 +78,7 @@ function parseClause(input, context={}, query=false){
     else if(context.rule&&label){
       object=context.objects.get(label)
       if(!object&&context.bind){
-        object=context.references.has(label)?'?'+label.replaceAll('-','_'):label
+        object=(context.references.has(label)||preposition)?'?type_'+label.replaceAll('-','_'):label
         context.objects.set(label,object)
         if(object.startsWith('?'))context.types.set(object,label)
       }else if(!object&&!context.references.has(label)){
@@ -126,7 +125,8 @@ function naturalTurn(raw){
   const generic=text.match(/^(?:anyone|someone|a person) who (.+?) (can .+)$/)
   if(generic&&!rule)return naturalTurn('if someone '+generic[1]+', then they '+generic[2])
   if(rule&&!/\?$/.test(raw.trim())){
-    const references=new Set([...text.matchAll(/\b(?:that|the same) ([a-z][\w-]*)/g)].map(match=>match[1]))
+    const references=new Set([...rule[1].matchAll(/\b(?:a|an) (.+?)(?= and |$)/g)]
+      .map(match=>match[1]).filter(label=>text.includes('that '+label)||text.includes('the same '+label)).map(nounTerm))
     const context={rule:true,bind:true,objects:new Map(),references,types:new Map()}
     const premises=parseClauses(rule[1],context)
     context.bind=false
@@ -146,6 +146,9 @@ function naturalTurn(raw){
     return {kind:'teaching',text:atoms.map(renderClause).join('. ')+'. I’ll remember that.',episodes:[raw]}
   }
 
+  // Leave generic class membership to the taxonomy engine, even after
+  // learning a rule that happens to introduce an 'is' predicate.
+  if(/^(?:is|are) (?:a|an) /.test(text)||/^(?:a|an) .+ is /.test(text))return null
   const entries=naturalRules()
   if(!entries.length)return null
   const entities=[...new Set(entries.flatMap(entry=>[entry.fact,entry.conclusion,...(entry.premises||[])].flatMap(atom=>atom?.args||[])))].filter(arg=>!arg.startsWith('?'))
