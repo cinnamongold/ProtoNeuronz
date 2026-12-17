@@ -1,7 +1,7 @@
 // The public report contains counters and decision categories. Keep text in one removable field.
 let audit=null
 function inventory(){
- return {facts:activeFacts().length,corrections:language.corrections,answerPairs:language.pairs.length,
+ return {routines:routines.size,logic:learnedLogic.length,facts:activeFacts().length,corrections:language.corrections,answerPairs:language.pairs.length,
   measures:unitIndex.size,ratioRecords:measures.length-initialUnits.length,notes:externalNotes.length,
   episodes:memories.length,nativeTurns,nativeUpdates,neuralVocabulary:vocab.length,spikes:e.total_spikes(),ticks:e.ticks()}
 }
@@ -20,7 +20,7 @@ function markRoute(stage,matched=true){
 function decideAudit(result,normalized){
  if(!audit)return
  const i=result.interpretation
- audit.decision={kind:result.kind,verified:result.verified===true,normalized:normalized!==audit.privateData.input,
+ audit.decision={motionSteps:result.motion?.length||0,kind:result.kind,verified:result.verified===true,normalized:normalized!==audit.privateData.input,
   evidence:{reportedFacts:result.facts?.length||0,traceEntries:trace.length,episodeQuotes:result.episodes?.length||0},
   classifier:i?{label:i.label,action:i.action,confidence:i.confidence,alternatives:i.alternatives,actions:i.actions,
    temporary:i.temporary,uncertain:i.uncertain,negated:i.negated,figurative:i.figurative,retain:i.retain}:null,

@@ -119,7 +119,7 @@ function transfer(raw,all){
  return {kind:'unknown',text:'I don’t know of a causal link here.'};
 }
 function inspectMemory(){
- return {logic:learnedLogic.slice(),units:measures.filter(x=>!x.old).map(x=>x.source),claims:activeFacts().map(x=>x.source),notes:externalNotes.map(x=>x.title+' · '+x.at),trace};
+ return {routines:[...routines].map(([name,steps])=>name+' → '+steps.join(' → ')),logic:learnedLogic.slice(),units:measures.filter(x=>!x.old).map(x=>x.source),claims:activeFacts().map(x=>x.source),notes:externalNotes.map(x=>x.title+' · '+x.at),trace};
 }
 async function integrate(text){
  const original=text,explicit=researchIntent(text);
@@ -128,16 +128,25 @@ async function integrate(text){
  const follow=/^\?+$/.test(text)||/^(why|how do you know|explain that)[?.!]*$/i.test(text);
  if(!follow)trace=[];
  let result
- if(explicit){result=await researchPublic(explicit);markRoute('explicit-research')}
+ if(explicit){result=await researchPublic(explicit)
+  if(result.kind==='research'&&/^how to /i.test(explicit)){
+   const plan=motionPlan(clauseText(explicit).slice(7))
+   if(plan){
+    const rows=externalNotes.filter(n=>n.query===explicit&&motionEvidence(n))
+    result.text=rows.length?'Related movement descriptions from Wikipedia, unverified\n'+rows.map(n=>n.title+'\n'+n.extract.slice(0,360)+'\nhttps://en.wikipedia.org/?curid='+n.id).join('\n\n'):
+      'I found no clear description of that movement in the excerpts. I can still demonstrate it with my icon.'
+   }
+  }
+  markRoute('explicit-research')}
  else for(const [stage,fn] of [
-   ['source-cache',()=>cachedResearch(text)],['recent-conversation',()=>recallTurn(original)],
+   ['action-plan',()=>actionTurn(original)],['source-cache',()=>cachedResearch(text)],['recent-conversation',()=>recallTurn(original)],
    ['conversation-repair',()=>repairConversation(original)],
    ['speech-act',()=>conversationalAct(original)],
    ['learned-logic',()=>reasonTurn(text)],
    ['natural-reasoning',()=>naturalTurn(text)],
    ['natural-planning',()=>planConversation(text)],
    ['transfer',()=>transfer(text,activeFacts())],['reference-resolution',()=>resolveReferences(text)],
-   ['cognitive-runtime',()=>cognitiveDialogue(text)]]){
+   ['retained-source',()=>sourceFollowup(original)],['cognitive-runtime',()=>cognitiveDialogue(text)]]){
   result=fn();markRoute(stage,!!result);if(result)break
  }
  const topic=lookupTopic(text)

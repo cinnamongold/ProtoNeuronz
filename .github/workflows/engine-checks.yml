@@ -24,6 +24,7 @@ jobs:
       - run: node tests/foundation-worker.mjs
       - run: node tests/native-language.mjs
       - run: node tests/research.mjs
+      - run: node tests/actions.mjs
       - run: node tests/transfer.mjs
       - run: node tests/reasoning.mjs
       - run: node tests/natural-reasoning.mjs

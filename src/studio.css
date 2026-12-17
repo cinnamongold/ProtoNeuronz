@@ -163,3 +163,6 @@ main#app {
 #mapControls { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px; }
 #mapControls button { min-height:36px; min-width:36px; background:#202026; }
 #mapScale { margin-inline-end:6px; }
+.motionReplay{display:flex;align-items:center;gap:1rem;background:transparent;color:#aaaabb;border:0;padding:38px 1rem 12px;margin:0;font:inherit;font-size:.82rem;touch-action:manipulation}
+.motionReplay img{width:48px;height:48px;border-radius:14px}
+.motionReplay:disabled{color:transparent;opacity:1}

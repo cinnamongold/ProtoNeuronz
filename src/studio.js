@@ -17,7 +17,7 @@ function receiveMap(m){
 function listMemory(){
  const host=$('records'),query=$('filterMemory').value.toLowerCase()
  host.replaceChildren()
- for(const [key,label] of [['trace','Last evidence'],['logic','Learned logic'],['claims','Reported relationships'],['notes','Wikipedia sources'],['units','Measurements']]){
+ for(const [key,label] of [['trace','Last evidence'],['routines','Learned routines'],['logic','Learned logic'],['claims','Reported relationships'],['notes','Wikipedia sources'],['units','Measurements']]){
   const rows=(records[key]||[]).filter(s=>s?.toLowerCase().includes(query))
   if(!rows.length)continue
   const h=document.createElement('h3');h.textContent=label;host.append(h)
@@ -200,3 +200,49 @@ surface.onkeydown=e=>{
 }
 new ResizeObserver(paint).observe(surface)
 if(chatLens)chatLens.hidden=true
+
+// Attach a replayable demonstration to this reply only. History restores
+// text without starting old animations again.
+function showMotion(steps){
+ const host=$('messages').lastElementChild
+ if(!host?.classList.contains('organism'))return
+ const button=document.createElement('button'),icon=document.createElement('img')
+ button.type='button'
+ button.className='motionReplay'
+ button.setAttribute('aria-label','Replay '+steps.join(', '))
+ icon.src='./icons/neuron-192.png'
+ icon.alt=''
+ button.append(icon,document.createTextNode('Replay'))
+ host.append(button)
+ const play=async()=>{
+  if(button.disabled)return
+  button.disabled=true
+  try{
+   for(const step of steps){
+    if(!button.isConnected)break
+    const frames=[]
+    for(let i=0;i<=32;i++){
+     const t=i/32,air=4*t*(1-t),wave=Math.sin(t*Math.PI*4)
+     let x=0,y=0,r=0,s=1,opacity=1,axis='Z'
+     switch(step){
+      case 'flip':case 'backflip':y=-30*air;r=(step==='flip'?360:-360)*t;break
+      case 'roll':x=24*Math.sin(Math.PI*t);r=360*t;break
+      case 'spin':axis='Y';r=360*t;break
+      case 'jump':y=-32*air;break
+      case 'bounce':y=-25*Math.abs(Math.sin(2*Math.PI*t));break
+      case 'shake':x=10*wave; r=8*wave;break
+      case 'nod':axis='X';r=35*Math.abs(wave);break
+      case 'bow':axis='X';r=60*air;y=9*air;break
+      case 'pulse':s+=.25*air;break
+      case 'blink':opacity=1-air;break
+     }
+     frames.push({transform:'perspective(240px) translate('+x+'px,'+y+'px) rotate'+axis+'('+r+'deg) scale('+s+')',opacity})
+    }
+    await icon.animate(frames,{duration:760}).finished
+   }
+  }finally{button.disabled=false}
+ }
+ button.onclick=play
+ $('messages').scrollTop=$('messages').scrollHeight
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play()
+}

@@ -2,7 +2,9 @@
 
 An experiment in growing an artificial brain from scratch, inspired by [R74n's ProtoCog](https://r74n.com/mini/protocog).
 
-## v0.8.6
+## v0.8.7
+
+Teach a visual routine with “When I say comet, jump then spin twice.” Try “comet”, “do that again”, “what moves do you know?” or “forget comet”. Up to 64 routines of 12 moves each are stored locally. Animations use the PNZ icon and respect reduced motion. Retrieved articles can inform follow-up answers. Only user messages can define routines.
 
 The [production page](https://cinnamongold.github.io/ProtoNeuronz/) may run an earlier release. Serve this checkout with `python -m http.server 8000` and open http://localhost:8000. Browser storage belongs to each origin. Export a .pnb in Settings before switching origins or importing a different brain.
 

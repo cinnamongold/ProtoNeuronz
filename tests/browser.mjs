@@ -17,6 +17,11 @@ try{
   await page.goto(url);await page.locator('#send:enabled').waitFor({timeout:30000});
   await page.waitForFunction(()=>document.querySelector("#cellId").options.length===160);await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:"pnz-"+viewport.width+".png"});
   async function ask(text){const n=await page.locator('#messages .organism').count();await page.locator('#text').fill(text);await page.locator('#send').click();await page.waitForFunction(n=>document.querySelectorAll('#messages .organism').length>n,n,{timeout:15000});await page.locator('#send:enabled').waitFor();return page.locator('#messages .organism').last().innerText();}
+  await ask('When I say comet, jump then spin.')
+  await ask('Comet')
+  await page.locator('.motionReplay img').waitFor()
+  await page.locator('.motionReplay:enabled').waitFor()
+  await page.locator('.motionReplay').click()
   const reply=await ask('hello there');assert.ok(reply.length>0&&!reply.includes('Enable local language'));assert.ok((await ask('sum of 2,3,4')).includes('9'));await ask('a zorb is a glimmer');await ask('a glimmer is a widget');assert.ok((await ask('is a zorb a widget?')).includes('yes'));
   await ask('If someone carries a pass and works in a laboratory, then they can enter that laboratory.')
   await ask('West wing is a laboratory.')
@@ -89,7 +94,7 @@ try{
  }
  await host.close()
  console.log('Resizable embedded viewport passed at five sizes')
- const filename=resolve(root,'ProtoNeuronz-0.8.6.html')
+ const filename=resolve(root,'ProtoNeuronz-0.8.7.html')
  execFileSync(process.execPath,['scripts/portable.mjs',filename],{cwd:root})
  const local=await browser.newPage()
  await local.goto(pathToFileURL(filename).href)
