@@ -1,7 +1,7 @@
 // The public report contains counters and decision categories. Keep text in one removable field.
 let audit=null
 function inventory(){
- return {routines:routines.size,logic:learnedLogic.length,facts:activeFacts().length,corrections:language.corrections,answerPairs:language.pairs.length,
+ return {discourse:discourse.length,routines:routines.size,logic:learnedLogic.length,facts:activeFacts().length,corrections:language.corrections,answerPairs:language.pairs.length,
   measures:unitIndex.size,ratioRecords:measures.length-initialUnits.length,notes:externalNotes.length,
   episodes:memories.length,nativeTurns,nativeUpdates,neuralVocabulary:vocab.length,spikes:e.total_spikes(),ticks:e.ticks()}
 }

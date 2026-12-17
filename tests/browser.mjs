@@ -17,11 +17,11 @@ try{
   await page.goto(url);await page.locator('#send:enabled').waitFor({timeout:30000});
   await page.waitForFunction(()=>document.querySelector("#cellId").options.length===160);await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:"pnz-"+viewport.width+".png"});
   async function ask(text){const n=await page.locator('#messages .organism').count();await page.locator('#text').fill(text);await page.locator('#send').click();await page.waitForFunction(n=>document.querySelectorAll('#messages .organism').length>n,n,{timeout:15000});await page.locator('#send:enabled').waitFor();return page.locator('#messages .organism').last().innerText();}
-  await ask('hello there')
-  await page.getByRole('button',{name:'Teach a reply'}).last().click()
-  assert.equal(await page.inputValue('#text'),'teach: hello there => ')
-  await ask('teach: hello there => testing local recall')
-  assert.equal(await ask('hello there'),'testing local recall')
+  await ask('Nia collects postcards. Nia collects fossils.')
+  assert.match(await ask('I collect fossils'),/Do you also collect postcards/)
+  assert.match(await ask('no'),/don.t collect postcards/)
+  assert.match(await ask('What do we have in common?'),/both collect fossils/)
+  assert.equal(await page.getByRole('button',{name:'Teach a reply'}).count(),0)
   await ask('When I say comet, jump then spin.')
   await ask('Comet')
   await page.locator('.motionReplay img').waitFor()
@@ -112,7 +112,7 @@ try{
  }
  await host.close()
  console.log('Resizable embedded viewport passed at five sizes')
- const filename=resolve(root,'ProtoNeuronz-0.8.10.html')
+ const filename=resolve(root,'ProtoNeuronz-0.8.11.html')
  execFileSync(process.execPath,['scripts/portable.mjs',filename],{cwd:root})
  const local=await browser.newPage()
  await local.goto(pathToFileURL(filename).href)

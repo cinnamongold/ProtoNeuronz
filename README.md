@@ -2,6 +2,14 @@
 
 An experiment in growing an artificial brain from scratch, inspired by [R74n's ProtoCog](https://r74n.com/mini/protocog).
 
+## v0.8.11
+
+PNZ now builds a local conversation graph from ordinary statements. Try “Nia collects postcards. Nia collects fossils.” Then say “I collect fossils.” It can spot the shared interest and ask about the missing link. A guess stays a question until you answer. Ask “What do we have in common?” or “What does Nia collect?” The conversation section in Memory shows the source statements.
+
+The new path uses grammatical transformations and graph traversal. It needs no training, learned reply pairs, inference service or numerical model weights. It preserves up to 160 observations in local saves and backups. Matching reasons can link across turns. Repeated pairs of verbs with the same subjects and objects can suggest an analogy, which is never promoted to a fact. This works for a subset of English. It cannot supply open-ended world knowledge or general language understanding. The original trained components remain for separate functions including movement intent recognition. Prior explicit lessons remain available.
+
+Run `node tests/discourse.mjs` to test with the classifier and decoder entry points blocked, including invented verbs, multi-hop explanations, corrections, personal perspective, conflicts and persistence.
+
 ## v0.8.10
 
 Conversation has no stock greeting, agreement, goodbye or generic clarification reply. Missing evidence appears as a gap with a Teach a reply button. The button prepares an editable teaching message. Examples stay in local storage and can be included in backups. Teach “hello=hiya” to connect alternate words. Teach “welcome jade” → “hi jade” and “welcome ari” → “hi ari” to infer a one-word substitution for “welcome lin”. Inferred wording is labeled and never executed. Outputs from calculations, memory, errors and lesson controls remain formatted by code.

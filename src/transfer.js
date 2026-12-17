@@ -119,17 +119,20 @@ function transfer(raw,all){
  return {kind:'unknown',text:'Missing link · '+start+(goal?' → '+goal:'')};
 }
 function inspectMemory(){
- return {routines:[...routines].map(([name,steps])=>name+' → '+steps.join(' → ')),logic:learnedLogic.slice(),units:measures.filter(x=>!x.old).map(x=>x.source),claims:activeFacts().map(x=>x.source),notes:externalNotes.map(x=>x.title+' · '+x.at),trace};
+ return {discourse:discourse.map(r=>r.source),routines:[...routines].map(([name,steps])=>name+' → '+steps.join(' → ')),logic:learnedLogic.slice(),units:measures.filter(x=>!x.old).map(x=>x.source),claims:activeFacts().map(x=>x.source),notes:externalNotes.map(x=>x.title+' · '+x.at),trace};
 }
 async function integrate(text){
  intentCandidate=null
  const original=text,explicit=researchIntent(text);
- if(!explicit)text=embeddedCalculation(text)||interpretTurn(text);
+ const exchange=!explicit&&(!learnedLogic.length||openQuestion||awaitReason)?discourseTurn(text):null
+ if(explicit){openQuestion=null;awaitReason=false}
+ if(!exchange&&!explicit)text=embeddedCalculation(text)||interpretTurn(text);
  if(explicit)lastScale=null;
  const follow=/^\?+$/.test(text)||/^(why|how do you know|explain that)[?.!]*$/i.test(text);
  if(!follow)trace=[];
  let result
- if(explicit){result=await researchPublic(explicit)
+ if(exchange){result=exchange;markRoute('discourse')}
+ else if(explicit){result=await researchPublic(explicit)
   if(result.kind==='research'&&/^how to /i.test(explicit)){
    const plan=motionPlan(clauseText(explicit).slice(7))
    if(plan){
@@ -145,7 +148,7 @@ async function integrate(text){
    ['learned-reply',()=>learnedReply(original)],
    ['learned-logic',()=>reasonTurn(text)],
    ['natural-reasoning',()=>naturalTurn(text)],
-   ['natural-planning',()=>planConversation(text)],
+   ['natural-planning',()=>planConversation(text)],['discourse',()=>learnedLogic.length?discourseTurn(original):null],
    ['transfer',()=>transfer(text,activeFacts())],['reference-resolution',()=>resolveReferences(text)],
    ['retained-source',()=>sourceFollowup(original)],
    ['ambiguous-mention',()=>{

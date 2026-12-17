@@ -27,6 +27,7 @@ jobs:
       - run: node tests/actions.mjs
       - run: node tests/intent.mjs
       - run: node tests/replies.mjs
+      - run: node tests/discourse.mjs
       - run: node tests/affect.mjs
       - run: node tests/transfer.mjs
       - run: node tests/reasoning.mjs
