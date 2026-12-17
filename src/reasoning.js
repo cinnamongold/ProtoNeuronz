@@ -28,7 +28,7 @@ function readLesson(text) {
 function restoreLogic(rows) {
   learnedLogic = Array.isArray(rows) ? rows.slice(0, 256).filter(text => typeof text === 'string' && text.length <= 400 && readLesson(text)) : []
 }
-function solveLogic(goal, assumptions = []) {
+function solveLogic(goal, assumptions = [], options = {}) {
   const facts = new Map()
   const groups = new Map()
   const rules = []
@@ -88,6 +88,39 @@ function solveLogic(goal, assumptions = []) {
     }
   } while (changed && budget >= 0)
   if (budget < 0) return {kind:'unknown', text:'The search reached its limit before checking all rule paths.'}
+  const render=options.render||formatAtom
+  if(options.compare){
+    const [left,right]=options.compare
+    const properties=subject=>new Map([...facts.values()].filter(({atom})=>
+      atom.args[0]===subject&&!facts.has(atomKey(oppositeAtom(atom)))
+    ).map(({atom})=>[JSON.stringify([atom.name,atom.negative,...atom.args.slice(1)]),atom]))
+    const a=properties(left),b=properties(right)
+    if(!a.size||!b.size)return {kind:'unknown',text:'I need evidence about both subjects to compare them.'}
+    const common=[...a].filter(([key])=>b.has(key)).map(([,atom])=>render({...atom,args:['both',...atom.args.slice(1)]}))
+    const difference=(source,other)=>[...source].filter(([key])=>!other.has(key)).map(([,atom])=>render(atom))
+    const sections=[['Shared evidence',common],['Evidence about '+left.replaceAll('-',' '),difference(a,b)],
+      ['Evidence about '+right.replaceAll('-',' '),difference(b,a)]]
+    const lines=sections.filter(([,items])=>items.length).map(([label,items])=>label+' · '+items.slice(0,6).join('. '))
+    return {kind:'inference',text:lines.join('\n'),episodes:lines}
+  }
+  if(options.overview){
+    const entries=[...facts.values()].filter(entry=>entry.atom.args[0]===options.overview.subject&&
+      (!options.overview.actions||entry.atom.name.startsWith('can_')))
+    const first=entries.slice(-8)
+    if(!first.length)return {kind:'unknown',text:'I don’t have enough learned evidence about that subject.'}
+    const lines=first.map(({atom})=>render(atom)+(facts.has(atomKey(oppositeAtom(atom)))?' (disputed)':''))
+    return {kind:'inference',text:lines.join('. ')+'.',episodes:lines}
+  }
+  const variable=goal.args.indexOf('?answer')
+  if(variable>=0){
+    const matches=(groups.get(bucket(goal))||[]).filter(entry=>entry.atom.args.every((arg,i)=>i===variable||arg===goal.args[i]))
+    const uncontested=matches.filter(entry=>!facts.has(atomKey(oppositeAtom(entry.atom))))
+    if(!matches.length)return {kind:'unknown',text:'I don’t have evidence for a match.'}
+    const names=uncontested.slice(0,16).map(entry=>entry.atom.args[variable].replaceAll('-',' '))
+    const disputed=matches.length-uncontested.length
+    return {kind:disputed?'conflict':'inference',text:(names.length?names.join(', ')+(uncontested.length>16?', and '+(uncontested.length-16)+' more':'')+'. ':'')+(disputed?disputed+' more matches have conflicting evidence.':''),
+     episodes:matches.slice(0,12).map(entry=>render(entry.atom)+' · '+entry.evidence)}
+  }
   const yes = facts.get(atomKey(goal))
   const no = facts.get(atomKey(oppositeAtom(goal)))
   const steps = []
@@ -98,15 +131,54 @@ function solveLogic(goal, assumptions = []) {
     visited.add(entry)
     if (facts.has(atomKey(oppositeAtom(entry.atom)))) contested = true
     for (const parent of entry.parents) explain(parent)
-    steps.push(entry.parents.length ? formatAtom(entry.atom)+' follows from '+entry.evidence : entry.evidence)
+    steps.push(options.render ? render(entry.atom)+(entry.parents.length?' (from '+entry.parents.map(parent=>render(parent.atom)).join(' and ')+')':'') :
+      entry.parents.length ? formatAtom(entry.atom)+' follows from '+entry.evidence : entry.evidence)
   }
   explain(yes)
   explain(no)
+  if(options.requirements&&!yes){
+    // Work backward from a grounded goal. Each route retains its own variable
+    // bindings and reports unresolved shared references instead of guessing.
+    function routes(atom, seen, depth){
+      const key=atomKey(atom), entry=facts.get(key)
+      if(entry&&!facts.has(atomKey(oppositeAtom(atom))))return [[]]
+      if(seen.has(key)||depth>=5)return [[render(atom)]]
+      const next=new Set([...seen,key]), candidates=[]
+      for(const rule of rules){
+        if(bucket(rule.conclusion)!==bucket(atom))continue
+        const bindings={}
+        const compatible=rule.conclusion.args.every((arg,index)=>{
+          const value=atom.args[index]
+          if(!arg.startsWith('?'))return arg===value
+          if(Object.hasOwn(bindings,arg))return bindings[arg]===value
+          bindings[arg]=value
+          return true
+        })
+        if(!compatible)continue
+        const missing=[]
+        for(const premise of rule.premises){
+          const bound={...premise,args:premise.args.map(arg=>bindings[arg]||arg)}
+          const condition=bound.args.some(arg=>arg.startsWith('?'))?
+            render(bound).replace(/\?([a-z0-9_]+)/g,'a matching $1') :
+            routes(bound,next,depth+1)[0].join(' and ')
+          if(condition)missing.push(condition)
+        }
+        candidates.push([...new Set(missing)])
+        if(candidates.length>=8)break
+      }
+      return candidates.length?candidates.sort((a,b)=>a.length-b.length):[[render(atom)]]
+    }
+    const paths=routes(goal,new Set(),0).slice(0,3)
+    const lines=paths.map(path=>path.join(' and ')).filter(Boolean)
+    if(lines.length&&!(lines.length===1&&lines[0]===render(goal))){
+      return {kind:'inference',text:'The rules still call for '+lines.join(', or ')+'.',episodes:lines}
+    }
+  }
   if (!yes && !no) return {kind:'unknown', text:'I can’t establish either side from the facts and rules I have.'}
   const answer = contested ? 'Conflicting evidence affects this conclusion.' :
-    'The '+(assumptions.length ? 'scenario' : 'learned evidence')+' supports '+formatAtom((yes || no).atom)+'.'
+    'The '+(assumptions.length ? 'scenario' : 'learned evidence')+' supports '+render((yes || no).atom)+'.'
   const evidence = steps.slice(-12)
-  return {kind:contested?'conflict':'inference', text:answer+'\n'+evidence.join('\n'), episodes:evidence}
+  return {kind:contested?'conflict':'inference', text:answer+(options.render&&!options.explain&&!contested?'':'\n'+evidence.join('\n')), episodes:evidence}
 }
 function formatAtom(atom) {
   return (atom.negative ? '!' : '')+atom.name+'('+atom.args.join(', ')+')'

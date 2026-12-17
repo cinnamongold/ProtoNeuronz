@@ -7,6 +7,7 @@ function replace(s,name,path){
  return s.slice(0,i)+start+'\n'+read(path)+'\n'+s.slice(j)
 }
 w=replace(w,'TRANSFER','src/transfer.js')
+w=replace(w,'CONVERSATION','src/conversation.js')
 w=replace(w,'REASONING','src/reasoning.js')
 w=replace(w,'CIRCUIT','src/circuit.js')
 w=replace(w,'DIAGNOSTICS','src/diagnostics.js')

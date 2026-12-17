@@ -2,7 +2,7 @@
 
 An experiment in growing an artificial brain from scratch, inspired by [R74n's ProtoCog](https://r74n.com/mini/protocog).
 
-## v0.8.5
+## v0.8.6
 
 The [production page](https://cinnamongold.github.io/ProtoNeuronz/) may run an earlier release. Serve this checkout with `python -m http.server 8000` and open http://localhost:8000. Browser storage belongs to each origin. Export a .pnb in Settings before switching origins or importing a different brain.
 
@@ -180,6 +180,21 @@ For analysis, start at diagnostics.flags and diagnostics.outcomes. Filter events
 
 Run node tests/context.mjs and node tests/diagnostics.mjs. The new working memory covers simple aliases, quoted history, follow-up requests for evidence and arithmetic paraphrases. It can confuse ambiguous references and cannot recover forgotten conversations. Casual generation is still vocabulary-limited.
 
+
+### Teach a rule in chat
+
+Send each line as its own message.
+
+    If someone carries a pass and works in a laboratory, then they can enter that laboratory.
+    West wing is a laboratory.
+    Inez carries a pass and works in the west wing.
+    Why can Inez enter the west wing?
+    What if Inez does not carry a pass, can she enter the west wing?
+    Who can enter the west wing?
+
+Use “remember that” to introduce a new relation without a rule. Ask what someone can do to summarize inferred permissions. Ask what it would take for someone to do something to see requirements from the learned rules. For scheduling, teach which tasks come before others and ask what order to complete them in. PNZ reports dependency cycles and groups independent tasks.
+
+These features use a bounded English grammar. Questions outside it can fall back to the earlier dialogue engine. The desktop and mobile browser tests exercise the same chat input as users. The dedicated conversation suite tests unfamiliar names, recursive requirements, same-location binding, corrections, conflict, task planning and hypothetical isolation.
 
 ### Learn and test a rule chain
 

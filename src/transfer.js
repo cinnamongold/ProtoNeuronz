@@ -133,6 +133,8 @@ async function integrate(text){
    ['source-cache',()=>cachedResearch(text)],['recent-conversation',()=>recallTurn(original)],
    ['conversation-repair',()=>repairConversation(original)],
    ['learned-logic',()=>reasonTurn(text)],
+   ['natural-reasoning',()=>naturalTurn(text)],
+   ['natural-planning',()=>planConversation(text)],
    ['transfer',()=>transfer(text,activeFacts())],['reference-resolution',()=>resolveReferences(text)],
    ['cognitive-runtime',()=>cognitiveDialogue(text)]]){
   result=fn();markRoute(stage,!!result);if(result)break
