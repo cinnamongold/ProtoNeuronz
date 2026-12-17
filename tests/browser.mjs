@@ -17,6 +17,11 @@ try{
   await page.goto(url);await page.locator('#send:enabled').waitFor({timeout:30000});
   await page.waitForFunction(()=>document.querySelector("#cellId").options.length===160);await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:"pnz-"+viewport.width+".png"});
   async function ask(text){const n=await page.locator('#messages .organism').count();await page.locator('#text').fill(text);await page.locator('#send').click();await page.waitForFunction(n=>document.querySelectorAll('#messages .organism').length>n,n,{timeout:15000});await page.locator('#send:enabled').waitFor();return page.locator('#messages .organism').last().innerText();}
+  await ask('hello there')
+  await page.getByRole('button',{name:'Teach a reply'}).last().click()
+  assert.equal(await page.inputValue('#text'),'teach: hello there => ')
+  await ask('teach: hello there => testing local recall')
+  assert.equal(await ask('hello there'),'testing local recall')
   await ask('When I say comet, jump then spin.')
   await ask('Comet')
   await page.locator('.motionReplay img').waitFor()
@@ -37,7 +42,7 @@ try{
   await ask('West wing is a laboratory.')
   await ask('Inez carries a pass and works in the west wing.')
   assert.match(await ask('Why can Inez enter the west wing?'),/Inez can enter west wing/)
-  assert.match(await ask('What if Inez does not carry a pass, can she enter the west wing?'),/can’t establish/)
+  assert.match(await ask('What if Inez does not carry a pass, can she enter the west wing?'),/Unresolved · Inez can enter west wing/)
   await ask('1 crate = 12 boxes');await ask('1 box = 5 apples');assert.match(await ask('3 crates to apples'),/180/);await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:'pnz-chat-'+viewport.width+'.png'});await page.click('#mapButton');await page.locator('#cellRole').getByText(/Input neuron/).waitFor()
   assert.match(await page.innerText('#mapScale'),/160 neurons · 100%/)
   await page.click('#zoomIn')
@@ -107,7 +112,7 @@ try{
  }
  await host.close()
  console.log('Resizable embedded viewport passed at five sizes')
- const filename=resolve(root,'ProtoNeuronz-0.8.9.html')
+ const filename=resolve(root,'ProtoNeuronz-0.8.10.html')
  execFileSync(process.execPath,['scripts/portable.mjs',filename],{cwd:root})
  const local=await browser.newPage()
  await local.goto(pathToFileURL(filename).href)

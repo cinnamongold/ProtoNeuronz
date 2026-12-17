@@ -168,3 +168,4 @@ main#app {
 .motionReplay:disabled{color:transparent;opacity:1}
 .intentCorrection{display:block;color:#bbb4ed;background:none;border:0;min-height:40px;padding:.5rem 0;text-align:left;font:inherit;font-size:.83rem;cursor:pointer;touch-action:manipulation}
 .intentCorrection:disabled{color:#aaa;cursor:default}
+#messages .replySource .who{display:block;font-size:.76rem;color:#afaabd;margin-bottom:4px}

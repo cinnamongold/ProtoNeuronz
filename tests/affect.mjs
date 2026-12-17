@@ -10,7 +10,7 @@ return (async()=>{
   assert.equal((await run('When I say “'+name+'” do a '+move+' and begin '+(face==='smile'?'smiling':face+'ing'))).kind,'teaching')
   assert.deepEqual((await run(name)).motion,[move==='front flip'?'flip':move.replace(' ',''),face])
   assert.ok((await run('How are you feeling?')).text.includes(expressions.get(face)))
-  assert.match((await run('That’s not what I wanted you to do.')).text,/Which part/)
+  assert.match((await run('That’s not what I wanted you to do.')).text,new RegExp(name+' →'))
   assert.equal((await run('Change it to hop then nod')).kind,'teaching')
   assert.deepEqual((await run(name)).motion,['jump','nod'])
   assert.equal((await run('When I say '+name+', spin then teleport')).kind,'unknown')

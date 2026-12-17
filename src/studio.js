@@ -312,3 +312,23 @@ function offerLabel(m){
 function confirmLabel(m){
  if(intentControl?.dataset.turn===String(m.id))intentControl.textContent=m.label?'Learned as a request':'Learned as a mention'
 }
+
+// A gap is an editable learning opportunity, not a generated chat turn.
+function showGap(div){
+ const question=div.previousElementSibling?.textContent
+ const turn=div.previousElementSibling
+ const prompt=turn&&Array.from(turn.childNodes).slice(1).map(n=>n.textContent).join('')
+ if(!question||!prompt||prompt.length>300||prompt.includes('=>'))return
+ const button=document.createElement('button')
+ button.type='button'
+ button.className='intentCorrection'
+ button.textContent='Teach a reply'
+ button.onclick=()=>{
+  const field=$('text')
+  if(field.value.trim())return field.focus()
+  field.value='teach: '+prompt+' => '
+  field.dispatchEvent(new Event('input',{bubbles:true}))
+  field.focus()
+ }
+ div.append(button)
+}

@@ -50,13 +50,9 @@ function actionTurn(raw){
   pendingRoutine=null;lastRoutine={name,body:steps.join(' → ')}
   if(motionWords.has(name)||(!routines.has(name)&&routines.size>=64))return {kind:'unknown',text:'Choose a new name or forget an existing routine first.'}
   routines.set(name,steps)
-  return {kind:'teaching',text:'I’ll remember “'+name+'” as '+steps.join(' → ')+'.',episodes:[raw]}
+  return {kind:'teaching',text:name+' → '+steps.join(' → '),episodes:[raw]}
  }
- if(text.startsWith('forget ')&&routines.delete(text.slice(7)))return {kind:'correction',text:'I forgot that routine.'}
- if(/\b(?:test|testing|try out) (?:you|this|your abilities)\b/.test(text)&&/^(?:i |im |i'm |let's )/.test(text))
-  return {kind:'conversation',text:'Go for it. You can teach me a new rule, change one of the facts, then see if my answer changes.'}
- if(lastMotion&&/^(?:bruh|seriously|really|that was bad|that was wrong)$/.test(text))
-  return {kind:'conversation',text:'I used the icon to show '+lastMotion.join(' → ')+'. Were you looking for an explanation of the movement instead?'}
+ if(text.startsWith('forget ')&&routines.delete(text.slice(7)))return {kind:'correction',text:'− '+text.slice(7)}
  const {steps,target,repeat}=intent||{}
  if(steps){
   lastMotion=steps
@@ -66,7 +62,7 @@ function actionTurn(raw){
   const note=externalNotes.findLast(n=>motionEvidence(n)&&motionPlan(clauseText(n.query).replace(/^how to /,''))?.join()===steps.join())
   const source=note&&/\b(?:research|information|found|learned|read|using|based on)\b/.test(text)?
    '“'+note.title+'” describes '+note.extract.split(/(?<=[.!?])\s+/)[0].replace(/^[^.]{1,55}? (?:is|are) /i,'').slice(0,240)+'\nI can show the movement with my icon.\n':''
-  const prefix=repeat?'One more time. ':''
+  const prefix=repeat?'↻ ':''
   return {kind:'tool',motion:steps,text:source+prefix+steps.join(' → '),episodes:source?[note.title,'https://en.wikipedia.org/?curid='+note.id,steps.join(' → ')]:[steps.join(' → ')]}
  }
  if(/^(?:what (?:moves|actions|routines) (?:do you know|can you do)|list (?:your )?(?:moves|routines))$/.test(text))

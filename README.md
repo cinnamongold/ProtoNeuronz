@@ -2,6 +2,12 @@
 
 An experiment in growing an artificial brain from scratch, inspired by [R74n's ProtoCog](https://r74n.com/mini/protocog).
 
+## v0.8.10
+
+Conversation has no stock greeting, agreement, goodbye or generic clarification reply. Missing evidence appears as a gap with a Teach a reply button. The button prepares an editable teaching message. Examples stay in local storage and can be included in backups. Teach “hello=hiya” to connect alternate words. Teach “welcome jade” → “hi jade” and “welcome ari” → “hi ari” to infer a one-word substitution for “welcome lin”. Inferred wording is labeled and never executed. Outputs from calculations, memory, errors and lesson controls remain formatted by code.
+
+Run `node tests/replies.mjs` for cold starts, taught answers, conflicting evidence handling, word equivalences, substitution and persistence.
+
 ## v0.8.9
 
 The instruction detector runs locally in the worker. A trained 16-unit hidden layer classifies a proposed action in context as a mention, request, routine definition, edit or repeat. The same model can recognize a request around an arithmetic expression. Known movements, numeric syntax and sequence composition still have executable parsers. Other tools, including external research, retain their explicit routing. The classifier runs separately from the simulated spiking network.

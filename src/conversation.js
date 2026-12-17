@@ -131,7 +131,7 @@ function naturalTurn(raw){
     const premises=parseClauses(rule[1],context)
     context.bind=false
     const conclusion=parseClause(rule[2],context)
-    if(!premises||!conclusion)return {kind:'unknown',text:'I couldn’t resolve all the subjects or references in that rule. Which person or thing does each condition refer to?'}
+    if(!premises||!conclusion)return {kind:'unknown',text:'Unresolved rule · '+raw}
     for(const [variable,label] of context.types)premises.push(readAtom('is('+variable+','+label+')',true))
     return teachClause(premises.map(formatAtom).join(' & ')+' -> '+formatAtom(conclusion),raw)
   }
@@ -139,11 +139,11 @@ function naturalTurn(raw){
   const explicitFact=text.match(/^(?:remember that|keep in mind that|make a note that) (.+)$/)
   if(explicitFact){
     const atoms=parseClauses(explicitFact[1],{})
-    if(!atoms||atoms.some(atom=>atom.args.some(arg=>arg.startsWith('?'))))return {kind:'unknown',text:'I couldn’t identify a clear subject and relation to remember.'}
+    if(!atoms||atoms.some(atom=>atom.args.some(arg=>arg.startsWith('?'))))return {kind:'unknown',text:'Unresolved relation · '+raw}
     if(learnedLogic.length+atoms.length>256)return {kind:'unknown',text:'Logic memory is full.'}
     for(const atom of atoms)teachClause(formatAtom(atom),raw)
     conversationFocus={subject:atoms.at(-1).args[0]}
-    return {kind:'teaching',text:atoms.map(renderClause).join('. ')+'. I’ll remember that.',episodes:[raw]}
+    return {kind:'teaching',text:atoms.map(renderClause).join('. ')+'.',episodes:[raw]}
   }
 
   // Leave generic class membership to the taxonomy engine, even after
@@ -202,12 +202,12 @@ function naturalTurn(raw){
     const assumptions=[]
     for(const sentence of situation[1].split(/(?<=[.!])\s+/)){
       const atoms=parseClauses(clauseText(sentence),context)
-      if(!atoms||assumptions.length+atoms.length>8)return {kind:'unknown',text:'I couldn’t resolve all the scenario facts. Which people and conditions should I assume?'}
+      if(!atoms||assumptions.length+atoms.length>8)return {kind:'unknown',text:'Unresolved condition · '+sentence}
       assumptions.push(...atoms)
     }
     const goal=parseClause(situation[2],context,true)
     if(goal&&knownPredicate(goal,entries))return solveLogic(goal,assumptions,{render:renderClause})
-    return {kind:'unknown',text:'I couldn’t connect the scenario question to a known relation.'}
+    return {kind:'unknown',text:'Unknown relation · '+situation[2]}
   }
   const change=text.match(/^(?:what if|suppose) (.+)$/)
   if(change&&previousGoal&&!/[,;]|\bthen\b/.test(change[1])){
@@ -234,7 +234,7 @@ function naturalTurn(raw){
     const atom=parseClause(explanation?.[1]||question,scenarioContext,true)
     if(!atom||!knownPredicate(atom,entries))return null
     if(!assumptions||assumptions.some(atom=>atom.args.some(arg=>arg.startsWith('?')))){
-      return {kind:'unknown',text:'I couldn’t resolve the assumptions in that scenario.'}
+      return {kind:'unknown',text:'Unresolved assumptions · '+question}
     }
     if(!scenario&&atom.args[0]!=='?answer'){
       conversationFocus={subject:atom.args[0]}
@@ -258,7 +258,7 @@ function naturalTurn(raw){
   }
   conversationFocus={subject:atoms.at(-1).args[0]}
   for(const atom of atoms)teachClause(formatAtom(atom),raw)
-  return {kind:'teaching',text:(revision?'Updated. ':'I’ll keep that in mind. ')+atoms.map(renderClause).join('. ')+'.',episodes:[raw]}
+  return {kind:'teaching',text:(revision?'↻ ':'+ ')+atoms.map(renderClause).join('. ')+'.',episodes:[raw]}
 }
 
 // Use taught temporal relations as precedence constraints, preserving the
@@ -277,7 +277,7 @@ function planConversation(raw){
     incoming.get(fact.value).add(fact.subject)
     evidence.push(fact.source)
   }
-  if(!evidence.length)return {kind:'unknown',text:'I don’t know the dependencies between these tasks. Which ones must happen before others?'}
+  if(!evidence.length)return {kind:'unknown',text:'Missing dependencies · '+tasks.join(', ')}
   const groups=[],done=new Set()
   while(done.size<tasks.length){
     const ready=tasks.filter(task=>!done.has(task)&&[...incoming.get(task)].every(dependency=>done.has(dependency)))
@@ -286,55 +286,4 @@ function planConversation(raw){
     for(const task of ready)done.add(task)
   }
   return {kind:'inference',text:groups.map((group,index)=>(index+1)+'. '+group).join('\n'),episodes:evidence}
-}
-
-// Resolve common speech acts against the current exchange before trying the decoder.
-function conversationalAct(raw){
-  const message=clauseText(raw).replace(/\*$/,'').replace(/[,!]+/g,' ').replace(/\s+/g,' ').trim()
-  const last=chat.slice(0,-1).findLast(turn=>turn.role==='organism')
-  if(/^(?:ok(?:ay)? )?(?:bye|goodbye|see you(?: later)?|talk later|take care)$/.test(message))return {kind:'conversation',text:'See you.'}
-  if(/^(?:(?:hey|hi|hello) )?(?:what'?s up|how'?s it going|how are you)$/.test(message)){
-    const subjects=[...new Set(activeFacts().slice(-8).map(fact=>fact.subject).filter(subject=>!subject.startsWith('@')))]
-    const topic=conversationFocus?.subject?.replaceAll('-',' ')||subjects.at(-1)
-    return {kind:'conversation',text:topic?'I’m here. Want to pick up with '+topic+'?':'Hey. What’s on your mind?'}
-  }
-  const candidate=message.match(/^do you mean (.+)$/)
-  if(candidate){
-    const proposed=candidate[1]
-    const prior=last?.text&&clauseText(last.text)
-    return {kind:'conversation',text:prior===proposed?'Yes, that’s what I meant.':'I can see that reading. My last reply was unclear, so I wouldn’t rely on it.'}
-  }
-  if(/^(?:i agree|same here|fair enough|exactly|yeah i agree)$/.test(message)){
-    return {kind:'conversation',text:last?.kind==='generated'?'I’m glad to clarify what I meant if that reply was unclear.':'Got it.'}
-  }
-  if(/\b(?:repeat(?:ing)? yourself|same (?:thing|reply|answer) again)\b/.test(message)){
-    const replies=chat.slice(0,-1).filter(turn=>turn.role==='organism').slice(-8)
-    const repeated=replies.find((turn,index)=>replies.slice(0,index).some(previous=>previous.text===turn.text))
-    return {kind:'conversation',text:repeated?'I did repeat a reply. What part should I address next?':'I may have missed your point. What part should I address?'}
-  }
-  const words=message.match(/[a-z]+/g)||[]
-  if(words.length===1&&words[0].length>=12&&/[bcdfghjklmnpqrstvwxyz]{5}/.test(words[0]))
-    return {kind:'unknown',text:'I couldn’t make out that message.'}
-  return null
-}
-
-function groundConversation(text,result){
-  if(result.kind!=='conversation'||!result.realize)return result
-  const terms=contentWords(tokens(text))
-  const relevant=activeFacts().filter(fact=>{
-    if(fact.negative||opposing(fact))return false
-    const subject=fact.subject.split(/\s+/)
-    return subject.length>0&&subject.every(word=>terms.includes(word))
-  })
-  const evidence=relevant.slice(-3).map(fact=>fact.source?.trim()).filter(Boolean)
-  if(evidence.length)return {...result,realize:null,text:'I can connect that to what you told me. '+evidence.join(' · ')+
-    (text.trim().endsWith('?')?' I’m still missing enough context to answer the question directly.':''),episodes:evidence}
-  const previous=chat.slice(0,-1).findLast(turn=>turn.role==='user'&&turn.text.length>12)
-  const short=terms.length<=2
-  const topic=conversationFocus?.subject?.replaceAll('-',' ')
-  const reply=topic&&short?'Are you still talking about '+topic+'?':
-    short&&previous?'Can you say a little more about what you mean?':
-    /\?$/.test(text.trim())?'I don’t have enough information to answer that yet. What detail should I work from?':
-    'What would you like me to make of that?'
-  return {...result,realize:null,text:reply}
 }

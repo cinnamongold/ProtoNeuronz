@@ -7,6 +7,7 @@ function replace(s,name,path){
  return s.slice(0,i)+start+'\n'+read(path)+'\n'+s.slice(j)
 }
 w=replace(w,'TRANSFER','src/transfer.js')
+w=replace(w,'REPLIES','src/replies.js')
 w=replace(w,'AFFECT','src/affect.js')
 w=replace(w,'INTENT','src/intent.js')
 w=replace(w,'INTENT MODEL','src/intent-model.json')

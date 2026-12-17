@@ -20,7 +20,7 @@ function markRoute(stage,matched=true){
 function decideAudit(result,normalized){
  if(!audit)return
  const i=result.interpretation
- audit.decision={instruction:audit.instruction,motionSteps:result.motion?.length||0,kind:result.kind,verified:result.verified===true,normalized:normalized!==audit.privateData.input,
+ audit.decision={origin:result.origin||result.kind,instruction:audit.instruction,motionSteps:result.motion?.length||0,kind:result.kind,verified:result.verified===true,normalized:normalized!==audit.privateData.input,
   evidence:{reportedFacts:result.facts?.length||0,traceEntries:trace.length,episodeQuotes:result.episodes?.length||0},
   classifier:i?{label:i.label,action:i.action,confidence:i.confidence,alternatives:i.alternatives,actions:i.actions,
    temporary:i.temporary,uncertain:i.uncertain,negated:i.negated,figurative:i.figurative,retain:i.retain}:null,

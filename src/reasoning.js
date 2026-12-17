@@ -123,7 +123,7 @@ function solveLogic(goal, assumptions = [], options = {}) {
     }
     const episodes=jobs.map((job,i)=>render(job).replace(/^\?answer can /,'')+' — '+(candidates[i].join(', ').replaceAll('-',' ')||'no supported candidate'))
     for(let i=0;i<jobs.length;i++){
-      if(!place(i,new Set()))return {kind:'unknown',text:'I can’t cover every task with different people based on the evidence available.\n'+episodes.join('\n'),episodes}
+      if(!place(i,new Set()))return {kind:'unknown',text:'No complete assignment\n'+episodes.join('\n'),episodes}
     }
     const lines=[...held].sort((a,b)=>a[1]-b[1]).map(([who,i])=>render({...jobs[i],args:[who,...jobs[i].args.slice(1)]}))
     return {kind:'inference',text:'One workable assignment\n'+lines.join('\n'),episodes}
@@ -134,7 +134,7 @@ function solveLogic(goal, assumptions = [], options = {}) {
       entry.atom.args[0]===subject&&!checkSupport(entry)
     ).map(({atom})=>[JSON.stringify([atom.name,atom.negative,...atom.args.slice(1)]),atom]))
     const a=properties(left),b=properties(right)
-    if(!a.size||!b.size)return {kind:'unknown',text:'I need evidence about both subjects to compare them.'}
+    if(!a.size||!b.size)return {kind:'unknown',text:'Missing evidence · '+[!a.size&&left,!b.size&&right].filter(Boolean).join(', ')}
     const common=[...a].filter(([key])=>b.has(key)).map(([,atom])=>render({...atom,args:['both',...atom.args.slice(1)]}))
     const difference=(source,other)=>[...source].filter(([key])=>!other.has(key)).map(([,atom])=>render(atom))
     const sections=[['Shared evidence',common],['Evidence about '+left.replaceAll('-',' '),difference(a,b)],
@@ -146,7 +146,7 @@ function solveLogic(goal, assumptions = [], options = {}) {
     const entries=[...facts.values()].filter(entry=>entry.atom.args[0]===options.overview.subject&&
       (!options.overview.actions||entry.atom.name.startsWith('can_')))
     const first=entries.slice(-8)
-    if(!first.length)return {kind:'unknown',text:'I don’t have enough learned evidence about that subject.'}
+    if(!first.length)return {kind:'unknown',text:'Missing evidence · '+options.overview.subject}
     const lines=first.map(entry=>render(entry.atom)+(checkSupport(entry)?' (disputed)':''))
     return {kind:'inference',text:lines.join('. ')+'.',episodes:lines}
   }
@@ -159,7 +159,7 @@ function solveLogic(goal, assumptions = [], options = {}) {
       const evidence=conditions.map(condition=>facts.get(atomKey(condition,{'?answer':value})))
       if(evidence.every(Boolean))matches.push({value,evidence,conflict:evidence.some(checkSupport)})
     }
-    if(!matches.length)return {kind:'unknown',text:'I don’t have evidence for a match.'}
+    if(!matches.length)return {kind:'unknown',text:'No matches · '+render(goal)}
     const uncontested=matches.filter(row=>!row.conflict)
     const names=uncontested.slice(0,16).map(row=>row.value.replaceAll('-',' '))
     const count=matches.length-uncontested.length
@@ -224,7 +224,7 @@ function solveLogic(goal, assumptions = [], options = {}) {
       return {kind:'inference',text:'The rules still call for '+lines.join(', or ')+'.',episodes:lines}
     }
   }
-  if (!yes && !no) return {kind:'unknown', text:'I can’t establish either side from the facts and rules I have.'}
+  if (!yes && !no) return {kind:'unknown', text:'Unresolved · '+render(goal)}
   const answer = contested ? 'Conflicting evidence affects this conclusion.' :
     'The '+(assumptions.length ? 'scenario' : 'learned evidence')+' supports '+render((yes || no).atom)+'.'
   const evidence = steps.slice(-12)
@@ -241,9 +241,9 @@ function reasonTurn(text) {
     const existing = learnedLogic.findIndex(row=>row.toLowerCase().replace(/\s+/g,'')===statement.toLowerCase().replace(/\s+/g,''))
     if (lesson[1].toLowerCase() === 'forget') {
       if (existing >= 0) learnedLogic.splice(existing,1)
-      return {kind:'teaching', text:existing >= 0?'Removed the fact or rule.':'I couldn’t find that fact or rule.'}
+      return {kind:'teaching', text:(existing>=0?'− ':'∅ ')+statement}
     }
-    if (existing >= 0) return {kind:'teaching', text:'I already have that fact or rule.'}
+    if (existing >= 0) return {kind:'teaching', text:'= '+statement}
     if (learnedLogic.length >= 256) return {kind:'unknown', text:'Logic storage is full. Remove a fact or rule before adding another.'}
     learnedLogic.push(statement)
     return {kind:'teaching', text:'Learned '+statement, episodes:[statement]}

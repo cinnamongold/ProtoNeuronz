@@ -11,22 +11,22 @@ function express(move,reason){
 function emotionalTurn(raw){
  const q=clauseText(raw)
  if(/^(?:how (?:are you feeling|do you feel)|what(?:'s| is) your mood|why are you (?:crying|sad|happy|laughing|smiling|angry|nervous|excited|upset))$/.test(q)){
-  return {kind:'conversation',text:mood?'I’m acting '+mood.name+' because '+mood.reason+'. That’s a simulated reaction.':'My simulated mood is neutral.'}
+  return {kind:'grounded',text:mood?[mood.name,mood.reason].join(' · '):'Mood · neutral'}
  }
  if(/^(?:stop (?:crying|laughing|smiling|acting|that)|calm down|reset your mood)$/.test(q)){
   mood=null
-  return {kind:'conversation',text:'Back to neutral.'}
+  return {kind:'grounded',text:'Mood · neutral'}
  }
  if(/^(?:that(?:’s|'s|s| is) not what i (?:meant|wanted)|you misunderstood|you got that wrong)/.test(q)){
   const last=pendingRoutine||lastRoutine
-  if(last)return {kind:'conversation',text:'I understood “'+last.name+'” as '+last.body+'. Which part should I change?',episodes:[last.body]}
-  return {kind:'conversation',text:'I misunderstood. What should I have done instead?'}
+  if(last)return {kind:'grounded',text:last.name+' → '+last.body,episodes:[last.body]}
+  return replyGap(raw)
  }
  if(/^(?:i feel|i am|i'm|im) (?:really |so |very )?(sad|upset|lonely|anxious|nervous|scared|frustrated|angry|happy|excited|proud)(?: (?:about|because|that|over) (.+))?$/.test(q)){
   const [,feeling,reason]=q.match(/ (sad|upset|lonely|anxious|nervous|scared|frustrated|angry|happy|excited|proud)(?: (?:about|because|that|over) (.+))?$/)
   const good=['happy','excited','proud'].includes(feeling)
   express(good?'smile':'frown','you said you felt '+feeling)
-  return {kind:'conversation',text:good?(reason?'What’s the best part of that for you?':'What happened?'):(reason?'That sounds hard. Want to talk it through or think about what to do next?':'What’s making you feel '+feeling+'?')}
+  return {kind:'tool',motion:[mood.move],text:mood.name+' · '+mood.move}
  }
  if(mood&&--mood.remaining<=0)mood=null
 }
@@ -40,13 +40,13 @@ function reactionTurn(raw){
   const subject=who==='me'?'self':who
   const atom=readAtom((!verb.includes("not")?'':'!')+'reaction('+subject+','+nounTerm(event)+','+feeling+')')
   if(!atom)return {kind:'unknown',text:'Could you shorten the event or feeling?'}
-  return teachClause(formatAtom(atom),'I’ll remember that '+q+'.')
+  return teachClause(formatAtom(atom),[who,event,feeling].join(' · '))
  }
  const ask=q.match(/^how (?:might|would|could|does|do) (i|[a-z][\w-]*) feel (?:if|about|after|when) (.+)$/)
  if(!ask)return
  const who=ask[1]==='i'?'self':ask[1]
  const reactions=naturalRules().map(row=>row.fact).filter(a=>a?.name==='reaction'&&a.args[0]===who&&a.args.length===3)
- if(!reactions.length)return {kind:'unknown',text:'I don’t know how '+(who==='self'?'you':who)+' would feel about that.'}
+ if(!reactions.length)return {kind:'unknown',text:'Missing reactions · '+who}
  const start=nounTerm(ask[2].replace(/ happens$/,''))
  const paths=new Map([[start,[start]]])
  const all=activeFacts()
@@ -59,7 +59,7 @@ function reactionTurn(raw){
  }
  const hits=reactions.filter(a=>!a.negative&&paths.has(a.args[1]))
  const lines=hits.map(a=>[...paths.get(a.args[1]),a.args[2]].join(' → ').replaceAll('-',' '))
- if(!lines.length)return {kind:'unknown',text:'I don’t have a connection between that event and a reported feeling.'}
+ if(!lines.length)return {kind:'unknown',text:'Missing reaction · '+start}
  const conflict=hits.some(a=>reactions.some(b=>atomKey(oppositeAtom(a))===atomKey(b)))
  return {kind:conflict?'conflict':'inference',text:(conflict?'The reports disagree. ': (who==='self'?'You':who)+' might feel '+[...new Set(hits.map(a=>a.args[2]))].join(' and ')+'. ')+lines.join('\n'),episodes:lines}
 }

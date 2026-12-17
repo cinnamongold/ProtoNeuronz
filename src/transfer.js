@@ -49,7 +49,7 @@ function conversion(a,b,n){
   }
  }
  const hit=seen.get(b);
- if(!hit||!Number.isFinite(hit.v*n)||!Number.isFinite(n))return {kind:'unknown',text:'I don’t know how '+a+' relates to '+b+'.'};
+ if(!hit||!Number.isFinite(hit.v*n)||!Number.isFinite(n))return {kind:'unknown',text:'Missing ratio · '+a+' → '+b};
  trace=hit.path;
  lastScale={a,b,n};
  return {kind:'inference',text:quantity(n,a)+' → '+quantity(Number((hit.v*n).toPrecision(12)),b)+'\n'+trace.join(' · ')};
@@ -116,7 +116,7 @@ function transfer(raw,all){
   const facts=queue.slice(1).map(([,p])=>p[0]);trace=facts.map(x=>x.source);
   return {kind:'inference',facts,text:'Reported links that could contribute to '+start+':\n'+trace.join('\n')};
  }
- return {kind:'unknown',text:'I don’t know of a causal link here.'};
+ return {kind:'unknown',text:'Missing link · '+start+(goal?' → '+goal:'')};
 }
 function inspectMemory(){
  return {routines:[...routines].map(([name,steps])=>name+' → '+steps.join(' → ')),logic:learnedLogic.slice(),units:measures.filter(x=>!x.old).map(x=>x.source),claims:activeFacts().map(x=>x.source),notes:externalNotes.map(x=>x.title+' · '+x.at),trace};
@@ -141,8 +141,8 @@ async function integrate(text){
   markRoute('explicit-research')}
  else for(const [stage,fn] of [
    ['expression',()=>emotionalTurn(original)],['reaction',()=>reactionTurn(original)],['action-plan',()=>actionTurn(original)],['source-cache',()=>cachedResearch(text)],['recent-conversation',()=>recallTurn(original)],
-   ['conversation-repair',()=>repairConversation(original)],
-   ['speech-act',()=>conversationalAct(original)],
+   ['equivalence',()=>equivalentTurn(original)],
+   ['learned-reply',()=>learnedReply(original)],
    ['learned-logic',()=>reasonTurn(text)],
    ['natural-reasoning',()=>naturalTurn(text)],
    ['natural-planning',()=>planConversation(text)],
@@ -152,7 +152,7 @@ async function integrate(text){
     if(!intentCandidate||intentCandidate.run)return
     const claim=parseClaim(text)
     if(claim?.rel==='is'&&claim.subject.split(' ').length>2)
-     return {kind:'conversation',text:'I took “'+intentCandidate.steps.join(' → ')+'” as a mention. I can demonstrate it here if you meant it as a request.'}
+     return replyGap(original)
    }],['cognitive-runtime',()=>cognitiveDialogue(text)]]){
   result=fn();markRoute(stage,!!result);if(result)break
  }
@@ -164,7 +164,7 @@ async function integrate(text){
   if(cache.kind==='research')result=cache;
   else if(related)result=related;
   else if(autoTopics&&researchAllowed&&publicTopics.has(topic)){result=await researchPublic(topic);markRoute('auto-research')}
-  else if(publicTopics.has(topic)&&!researchAllowed)result={kind:'unknown',text:'I don’t know that yet. You can enable Wikipedia in Settings.'};
+  else if(publicTopics.has(topic)&&!researchAllowed)result={...replyGap(original),offline:true};
  }
  result=groundConversation(original,result)
  if(result.facts?.length===1&&result.kind==='teaching'&&result.facts[0].rel==='name'&&result.facts[0].subject!=='@user')language.topic=result.facts[0].value
@@ -188,7 +188,7 @@ function connectReport(f){
    return {facts:pair,text:(f.rel==='causes'?'Possible pathway':f.rel==='type'?'Category chain':f.rel==='above'?'Top to bottom':'Earlier to later')+' · '+path.join(' → ')}
   }
  }
- return {facts:[f],text:f.rel==='causes'&&!f.negative?'Reported cause · '+f.subject+' → '+f.value:'You told me “'+f.source+'”'}
+ return {facts:[f],text:f.rel==='causes'&&!f.negative?'Reported cause · '+f.subject+' → '+f.value:(f.subject==='@user'?'':f.subject+' · ')+f.rel+' → '+(f.negative?'¬ ':'')+f.value}
 }
 function lookupTopic(text){
  const s=text.trim().toLowerCase().replace(/[?.!]+$/,'')
@@ -225,7 +225,7 @@ function recallTurn(text){
  if(/^(?:why|how do you know|explain that)$/.test(q)||/^\?+$/.test(text)){
   if(trace.length)return {kind:'grounded',text:trace.join('\n'),episodes:trace}
   const previous=users.filter(x=>!/^\?+$/.test(x.text)).at(-1)
-  if(previous)return {kind:'unknown',text:'I can’t justify my last reply to “'+previous.text.slice(0,160)+'”.'}
+  if(previous)return replyGap(text)
  }
  if(/^(?:what (?:do you remember|do you know|have you learned)|what did i teach you)$/.test(q)){
   const facts=activeFacts().slice(-5),units=measures.filter(m=>!m.base&&!m.old).slice(-5)
@@ -267,26 +267,4 @@ function resolveReferences(text){
  const facts=rows.slice(-6)
  const value=facts[0].source.match(/\bis\s+(.+?)[.!]*$/i)?.[1]||facts[0].value
  return {kind:'grounded',facts,text:intent.rel==='name'?value:facts.map(f=>f.source).join('\n')}
-}
-
-// Keep corrections and requests about the conversation out of semantic memory.
-function repairConversation(text){
- const message=normSpace(text).replace(/[.!?…]+$/u,'')
- const previous=chat.slice(0,-1).findLast(turn=>turn.role==='organism')
- const respond=reply=>({kind:'conversation',text:reply})
- if(/^(?:hi|hey|hello|hey there|hello there)$/.test(message))return respond('Hey.')
- if(/^(?:bye|goodbye|see you|talk later)$/.test(message))return respond('See you.')
- if(/^(?:ok|okay|got it|alright|all right)$/.test(message))return respond('Okay.')
- if(previous?.text.startsWith('You told me “')){
-  if(/\b(?:repeat|repeating|repeated|parrot|echo)\b/.test(message)&&/^(?:why|what|you)\b/.test(message))
-   return respond('I treated your message as something to remember and echoed it back. Repeating it didn’t add anything.')
- }
- if(previous&&!trace.length&&/^(?:what (?:do you mean|are you talking about)|why did you say that)$|\b(?:have|mean|said|say|about) what$/.test(message))
-  return respond('My last reply was unclear. I don’t have a specific answer to clarify.')
- if(/\b(?:you(?: are|'re)|this (?:thing|bot) is)\b/.test(message)&&/\b(?:dumb|stupid|brightest|nonsense|useless|wrong)\b/.test(message))
-  return respond('What did I get wrong?')
- if(/^(?:yes|yeah|yep)[, ]+(?:i (?:did|said|told)|you (?:did|said))\b/.test(message))
-  return respond('Got it.')
- if(/^(?:why|what|how|who|when|where) did you\b/.test(message))
-  return respond('I don’t know how to answer that about my last reply.')
 }

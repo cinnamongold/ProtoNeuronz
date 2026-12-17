@@ -32,13 +32,12 @@ return (async()=>{
  assert.match(await ask('who am i?'),/Arlo/)
  assert.match(await ask('what is my rabbit called?'),/flint/i)
  const count=activeFacts().length
- assert.equal(await ask('hi'),'Hey.')
- assert.equal(await ask('ok'),'Okay.')
- assert.equal(await ask('bye…?'),'See you.')
- assert.match(await ask('you are still not the brightest light in the shed'),/get wrong/)
- assert.match(await ask('we do not have what'),/unclear/)
+ for(const text of ['hi','ok','bye…?','you are still not the brightest light in the shed','we do not have what']){
+  await ask(text)
+  assert.equal(chat.at(-1).kind,'gap',text)
+ }
  await ask('my favorite color is green')
- assert.match(await ask('why did you repeat what I said'),/echoed it back/)
+ assert.doesNotMatch(await ask('why did you repeat what I said'),/echoed it back/)
  assert.equal(activeFacts().length,count+1)
  console.log('Context, correction, recovery, arithmetic and restore checks passed')
 })()`)({},()=>{},engine,assert)
