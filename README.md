@@ -191,6 +191,7 @@ Send each line as its own message.
     Why can Inez enter the west wing?
     What if Inez does not carry a pass, can she enter the west wing?
     Who can enter the west wing?
+    Who carries a pass and can enter the west wing?
 
 Use “remember that” to introduce a new relation without a rule. Ask what someone can do to summarize inferred permissions. Ask what it would take for someone to do something to see requirements from the learned rules. For scheduling, teach which tasks come before others and ask what order to complete them in. PNZ reports dependency cycles and groups independent tasks.
 

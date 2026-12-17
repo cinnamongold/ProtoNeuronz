@@ -152,6 +152,24 @@ function naturalTurn(raw){
   const entries=naturalRules()
   if(!entries.length)return null
   const entities=[...new Set(entries.flatMap(entry=>[entry.fact,entry.conclusion,...(entry.premises||[])].flatMap(atom=>atom?.args||[])))].filter(arg=>!arg.startsWith('?'))
+  // Keep each condition on the same candidate. An omitted modal in
+  // "who can inspect and release" carries over to the second verb.
+  const selection=text.match(/^(?:who|which (?:people|person|of them)) (.+)$/)
+  if(selection){
+    const parts=selection[1].split(/,? (?:and|but) /)
+    if(parts.length>1&&parts.length<=6){
+      let modal=''
+      const conditions=parts.map(part=>{
+        part=part.replace(/^who /,'')
+        if(/^can /.test(part))modal='can '
+        else if(/^(?:does|is|has|[a-z]+s) /.test(part))modal=''
+        else part=modal+part
+        return parseClause('who '+part,{entities},true)
+      })
+      if(conditions.every(atom=>atom&&atom.args[0]==='?answer'&&knownPredicate(atom,entries)))
+        return solveLogic(conditions[0],[],{render:renderClause,conditions})
+    }
+  }
   const comparison=text.match(/^(?:compare|what is the difference between|how do you compare) (.+?) (?:and|with|to) (.+)$/)
   if(comparison){
     const subjects=comparison.slice(1).map(nounTerm)

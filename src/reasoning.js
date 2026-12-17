@@ -94,10 +94,17 @@ function solveLogic(goal, assumptions = [], options = {}) {
   } while (changed && budget >= 0)
   if (budget < 0) return {kind:'unknown', text:'The search reached its limit before checking all rule paths.'}
   const render=options.render||formatAtom
+  const disputed=new Map()
+  function checkSupport(entry){
+    if(disputed.has(entry))return disputed.get(entry)
+    const conflict=facts.has(atomKey(oppositeAtom(entry.atom)))||entry.parents.some(checkSupport)
+    disputed.set(entry,conflict)
+    return conflict
+  }
   if(options.compare){
     const [left,right]=options.compare
-    const properties=subject=>new Map([...facts.values()].filter(({atom})=>
-      atom.args[0]===subject&&!facts.has(atomKey(oppositeAtom(atom)))
+    const properties=subject=>new Map([...facts.values()].filter(entry=>
+      entry.atom.args[0]===subject&&!checkSupport(entry)
     ).map(({atom})=>[JSON.stringify([atom.name,atom.negative,...atom.args.slice(1)]),atom]))
     const a=properties(left),b=properties(right)
     if(!a.size||!b.size)return {kind:'unknown',text:'I need evidence about both subjects to compare them.'}
@@ -113,18 +120,26 @@ function solveLogic(goal, assumptions = [], options = {}) {
       (!options.overview.actions||entry.atom.name.startsWith('can_')))
     const first=entries.slice(-8)
     if(!first.length)return {kind:'unknown',text:'I don’t have enough learned evidence about that subject.'}
-    const lines=first.map(({atom})=>render(atom)+(facts.has(atomKey(oppositeAtom(atom)))?' (disputed)':''))
+    const lines=first.map(entry=>render(entry.atom)+(checkSupport(entry)?' (disputed)':''))
     return {kind:'inference',text:lines.join('. ')+'.',episodes:lines}
   }
   const variable=goal.args.indexOf('?answer')
   if(variable>=0){
-    const matches=(groups.get(bucket(goal))||[]).filter(entry=>entry.atom.args.every((arg,i)=>i===variable||arg===goal.args[i]))
-    const uncontested=matches.filter(entry=>!facts.has(atomKey(oppositeAtom(entry.atom))))
+    const conditions=options.conditions||[goal]
+    const matches=[]
+    for(const entry of groups.get(bucket(goal))||[]){
+      const value=entry.atom.args[variable]
+      const evidence=conditions.map(condition=>facts.get(atomKey(condition,{'?answer':value})))
+      if(evidence.every(Boolean))matches.push({value,evidence,conflict:evidence.some(checkSupport)})
+    }
     if(!matches.length)return {kind:'unknown',text:'I don’t have evidence for a match.'}
-    const names=uncontested.slice(0,16).map(entry=>entry.atom.args[variable].replaceAll('-',' '))
-    const disputed=matches.length-uncontested.length
-    return {kind:disputed?'conflict':'inference',text:(names.length?names.join(', ')+(uncontested.length>16?', and '+(uncontested.length-16)+' more':'')+'. ':'')+(disputed?disputed+' more matches have conflicting evidence.':''),
-     episodes:matches.slice(0,12).map(entry=>render(entry.atom)+' · '+entry.evidence)}
+    const uncontested=matches.filter(row=>!row.conflict)
+    const names=uncontested.slice(0,16).map(row=>row.value.replaceAll('-',' '))
+    const count=matches.length-uncontested.length
+    const lines=matches.slice(0,12).map(row=>row.evidence.map(entry=>render(entry.atom)).join(' and ')+(row.conflict?' (disputed)':''))
+    const summary=names.join(', ')+(uncontested.length>16?', and '+(uncontested.length-16)+' more':'')
+    const warning=count?count+(count===1?' candidate has':' candidates have')+' conflicting evidence.':''
+    return {kind:count?'conflict':'inference',text:[summary&&summary+'.',warning,conditions.length>1&&lines.join('\n')].filter(Boolean).join('\n'),episodes:lines}
   }
   const yes = facts.get(atomKey(goal))
   const no = facts.get(atomKey(oppositeAtom(goal)))

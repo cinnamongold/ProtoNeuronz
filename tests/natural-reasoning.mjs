@@ -37,6 +37,13 @@ return (async()=>{
  assert.match(await check('What can Orin do?','inference'),/can close case/)
  await learn('Sel transports a package.')
  assert.match(await check('What would it take for Sel to close the case?','inference'),/verifies record/)
+ const candidates=await check('Who can file a receipt and close the case?','inference')
+ assert.match(candidates,/orin/i)
+ assert.doesNotMatch(candidates,/sel/i)
+ await check('Who can file a receipt but cannot close the case?','unknown')
+ await learn('Sel cannot close the case.')
+ assert.match(await check('Who can file a receipt but cannot close the case?','inference'),/sel/i)
+ await check('What if Sel verifies the record, can they close the case?','conflict')
  const saved=nativeSnapshot()
  resetNative(saved)
  await check('Can Orin close the case?','inference')
@@ -75,6 +82,9 @@ return (async()=>{
  await learn('A glint is a wisp.')
  resetNative(nativeSnapshot())
  assert.match((await run('Is a plin a wisp?')).text,/yes/i)
+ await learn('Mina does not work in the blue room.')
+ await check('Who can reserve a desk?','conflict')
+ assert.match(await check('What can Mina do?','inference'),/disputed/)
  const initial=nativeTurns
  for(const text of ['hey whats up','i guess bro','i agree','do you mean you heard me',
    'NOW IT IS LOUD','you are repeating yourself','jdkkdkdkdjdjaja','bye*','that was a bad reply']){
