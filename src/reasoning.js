@@ -137,14 +137,16 @@ function solveLogic(goal, assumptions = [], options = {}) {
   explain(yes)
   explain(no)
   if(options.requirements&&!yes){
+    let routeBudget=5000
     // Work backward from a grounded goal. Each route retains its own variable
     // bindings and reports unresolved shared references instead of guessing.
     function routes(atom, seen, depth){
       const key=atomKey(atom), entry=facts.get(key)
       if(entry&&!facts.has(atomKey(oppositeAtom(atom))))return [[]]
-      if(seen.has(key)||depth>=5)return [[render(atom)]]
+      if(seen.has(key)||depth>=5||--routeBudget<0)return [[render(atom)]]
       const next=new Set([...seen,key]), candidates=[]
       for(const rule of rules){
+        if(--routeBudget<0)break
         if(bucket(rule.conclusion)!==bucket(atom))continue
         const bindings={}
         const compatible=rule.conclusion.args.every((arg,index)=>{
@@ -169,6 +171,7 @@ function solveLogic(goal, assumptions = [], options = {}) {
       return candidates.length?candidates.sort((a,b)=>a.length-b.length):[[render(atom)]]
     }
     const paths=routes(goal,new Set(),0).slice(0,3)
+    if(routeBudget<0)return {kind:'unknown',text:'The search reached its limit before checking all possible requirements.'}
     const lines=paths.map(path=>path.join(' and ')).filter(Boolean)
     if(lines.length&&!(lines.length===1&&lines[0]===render(goal))){
       return {kind:'inference',text:'The rules still call for '+lines.join(', or ')+'.',episodes:lines}
