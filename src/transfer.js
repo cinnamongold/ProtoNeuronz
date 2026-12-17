@@ -132,6 +132,7 @@ async function integrate(text){
  else for(const [stage,fn] of [
    ['source-cache',()=>cachedResearch(text)],['recent-conversation',()=>recallTurn(original)],
    ['conversation-repair',()=>repairConversation(original)],
+   ['speech-act',()=>conversationalAct(original)],
    ['learned-logic',()=>reasonTurn(text)],
    ['natural-reasoning',()=>naturalTurn(text)],
    ['natural-planning',()=>planConversation(text)],
@@ -149,6 +150,7 @@ async function integrate(text){
   else if(autoTopics&&researchAllowed&&publicTopics.has(topic)){result=await researchPublic(topic);markRoute('auto-research')}
   else if(publicTopics.has(topic)&&!researchAllowed)result={kind:'unknown',text:'I don’t know that yet. You can enable Wikipedia in Settings.'};
  }
+ result=groundConversation(original,result)
  if(result.facts?.length===1&&result.kind==='teaching'&&result.facts[0].rel==='name'&&result.facts[0].subject!=='@user')language.topic=result.facts[0].value
  if(result.episodes)trace=result.episodes
  else if(result.kind==='tool'&&result.verified)trace=[text+' → '+result.text]

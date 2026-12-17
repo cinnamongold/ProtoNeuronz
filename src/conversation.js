@@ -257,3 +257,54 @@ function planConversation(raw){
   }
   return {kind:'inference',text:groups.map((group,index)=>(index+1)+'. '+group).join('\n'),episodes:evidence}
 }
+
+// Resolve common speech acts against the current exchange before trying the decoder.
+function conversationalAct(raw){
+  const message=clauseText(raw).replace(/\*$/,'').replace(/[,!]+/g,' ').replace(/\s+/g,' ').trim()
+  const last=chat.slice(0,-1).findLast(turn=>turn.role==='organism')
+  if(/^(?:ok(?:ay)? )?(?:bye|goodbye|see you(?: later)?|talk later|take care)$/.test(message))return {kind:'conversation',text:'See you.'}
+  if(/^(?:(?:hey|hi|hello) )?(?:what'?s up|how'?s it going|how are you)$/.test(message)){
+    const subjects=[...new Set(activeFacts().slice(-8).map(fact=>fact.subject).filter(subject=>!subject.startsWith('@')))]
+    const topic=conversationFocus?.subject?.replaceAll('-',' ')||subjects.at(-1)
+    return {kind:'conversation',text:topic?'I’m here. Want to pick up with '+topic+'?':'Hey. What’s on your mind?'}
+  }
+  const candidate=message.match(/^do you mean (.+)$/)
+  if(candidate){
+    const proposed=candidate[1]
+    const prior=last?.text&&clauseText(last.text)
+    return {kind:'conversation',text:prior===proposed?'Yes, that’s what I meant.':'I can see that reading. My last reply was unclear, so I wouldn’t rely on it.'}
+  }
+  if(/^(?:i agree|same here|fair enough|exactly|yeah i agree)$/.test(message)){
+    return {kind:'conversation',text:last?.kind==='generated'?'I’m glad to clarify what I meant if that reply was unclear.':'Got it.'}
+  }
+  if(/\b(?:repeat(?:ing)? yourself|same (?:thing|reply|answer) again)\b/.test(message)){
+    const replies=chat.slice(0,-1).filter(turn=>turn.role==='organism').slice(-8)
+    const repeated=replies.find((turn,index)=>replies.slice(0,index).some(previous=>previous.text===turn.text))
+    return {kind:'conversation',text:repeated?'I did repeat a reply. What part should I address next?':'I may have missed your point. What part should I address?'}
+  }
+  const words=message.match(/[a-z]+/g)||[]
+  if(words.length===1&&words[0].length>=12&&/[bcdfghjklmnpqrstvwxyz]{5}/.test(words[0]))
+    return {kind:'unknown',text:'I couldn’t make out that message.'}
+  return null
+}
+
+function groundConversation(text,result){
+  if(result.kind!=='conversation'||!result.realize)return result
+  const terms=contentWords(tokens(text))
+  const relevant=activeFacts().filter(fact=>{
+    if(fact.negative||opposing(fact))return false
+    const subject=fact.subject.split(/\s+/)
+    return subject.length>0&&subject.every(word=>terms.includes(word))
+  })
+  const evidence=relevant.slice(-3).map(fact=>fact.source?.trim()).filter(Boolean)
+  if(evidence.length)return {...result,realize:null,text:'I can connect that to what you told me. '+evidence.join(' · ')+
+    (text.trim().endsWith('?')?' I’m still missing enough context to answer the question directly.':''),episodes:evidence}
+  const previous=chat.slice(0,-1).findLast(turn=>turn.role==='user'&&turn.text.length>12)
+  const short=terms.length<=2
+  const topic=conversationFocus?.subject?.replaceAll('-',' ')
+  const reply=topic&&short?'Are you still talking about '+topic+'?':
+    short&&previous?'Can you say a little more about what you mean?':
+    /\?$/.test(text.trim())?'I don’t have enough information to answer that yet. What detail should I work from?':
+    'What would you like me to make of that?'
+  return {...result,realize:null,text:reply}
+}

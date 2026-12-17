@@ -57,5 +57,14 @@ return (async()=>{
  await learn('North depot is a branch.')
  await learn('Rosa audits a ledger and works in north depot.')
  await check('Can Rosa publish north depot?','inference')
+ const initial=nativeTurns
+ for(const text of ['hey whats up','i guess bro','i agree','do you mean you heard me',
+   'NOW IT IS LOUD','you are repeating yourself','jdkkdkdkdjdjaja','bye*','that was a bad reply']){
+  const r=await run(text)
+  assert.ok(r.text.length)
+  assert.ok(!r.realize)
+  assert.doesNotMatch(r.text,/music|how is you/)
+ }
+ assert.equal(nativeTurns,initial)
  console.log('Natural language rules, conjunctive evidence, wrong objects, contrast cases, corrections, context and reload passed')
 })()`)({},()=>{},assert)
