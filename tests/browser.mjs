@@ -22,6 +22,10 @@ try{
   await page.locator('.motionReplay img').waitFor()
   await page.locator('.motionReplay:enabled').waitFor()
   await page.locator('.motionReplay').click()
+  await ask('When I say “sunrise” do a back flip and start smiling')
+  await ask('Sunrise')
+  await page.locator('.motionReplay svg[aria-label="smile"]').waitFor()
+  assert.match(await ask('How are you feeling?'),/happy/)
   const reply=await ask('hello there');assert.ok(reply.length>0&&!reply.includes('Enable local language'));assert.ok((await ask('sum of 2,3,4')).includes('9'));await ask('a zorb is a glimmer');await ask('a glimmer is a widget');assert.ok((await ask('is a zorb a widget?')).includes('yes'));
   await ask('If someone carries a pass and works in a laboratory, then they can enter that laboratory.')
   await ask('West wing is a laboratory.')
@@ -35,7 +39,10 @@ try{
   await page.click('#zoomFit')
   assert.match(await page.innerText('#mapScale'),/100%/)
   assert.equal(await page.locator('#cellId option').count(),160)
+  const firstDescription=await page.innerText('#purpose')
+  assert.match(firstDescription,/strongest link/)
   await page.click('#nextCell')
+  await page.waitForFunction(s=>document.getElementById('purpose').textContent!==s,firstDescription)
   assert.equal(await page.inputValue('#cellId'),'1')
   await page.locator('#mapInfo summary').last().click()
   await page.locator('#evidence').getByText(/12 boxes/).waitFor();await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:'pnz-map-'+viewport.width+'.png'});await page.click('#mapButton');await page.click('#libraryButton');await page.fill('#filterMemory','crate');assert.ok((await page.innerText('#records')).includes('crate'));await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:'pnz-memory-'+viewport.width+'.png'});await page.click('#memoryDialog [data-close]');
@@ -94,7 +101,7 @@ try{
  }
  await host.close()
  console.log('Resizable embedded viewport passed at five sizes')
- const filename=resolve(root,'ProtoNeuronz-0.8.7.html')
+ const filename=resolve(root,'ProtoNeuronz-0.8.8.html')
  execFileSync(process.execPath,['scripts/portable.mjs',filename],{cwd:root})
  const local=await browser.newPage()
  await local.goto(pathToFileURL(filename).href)

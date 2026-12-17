@@ -101,6 +101,33 @@ function solveLogic(goal, assumptions = [], options = {}) {
     disputed.set(entry,conflict)
     return conflict
   }
+  // Find a distinct eligible person for every task. An augmenting path can
+  // move an earlier choice when a later job needs that particular person.
+  if(options.jobs){
+    const {jobs,people}=options
+    const candidates=jobs.map(job=>people.filter(person=>{
+      const entry=facts.get(atomKey(job,{'?answer':person}))
+      return entry&&!checkSupport(entry)
+    }))
+    const held=new Map()
+    function place(index,seen){
+      for(const person of candidates[index]){
+        if(seen.has(person))continue
+        seen.add(person)
+        if(!held.has(person)||place(held.get(person),seen)){
+          held.set(person,index)
+          return true
+        }
+      }
+      return false
+    }
+    const episodes=jobs.map((job,i)=>render(job).replace(/^\?answer can /,'')+' — '+(candidates[i].join(', ').replaceAll('-',' ')||'no supported candidate'))
+    for(let i=0;i<jobs.length;i++){
+      if(!place(i,new Set()))return {kind:'unknown',text:'I can’t cover every task with different people based on the evidence available.\n'+episodes.join('\n'),episodes}
+    }
+    const lines=[...held].sort((a,b)=>a[1]-b[1]).map(([who,i])=>render({...jobs[i],args:[who,...jobs[i].args.slice(1)]}))
+    return {kind:'inference',text:'One workable assignment\n'+lines.join('\n'),episodes}
+  }
   if(options.compare){
     const [left,right]=options.compare
     const properties=subject=>new Map([...facts.values()].filter(entry=>

@@ -84,14 +84,21 @@ function describeCell(){
  const excitatory=incoming.filter(link=>!net.types[link.id]).sort((a,b)=>b.weight-a.weight)
  const inhibitory=incoming.filter(link=>net.types[link.id]).sort((a,b)=>b.weight-a.weight)
  const live=latest?.cognition?.neuralEnabled&&latest.mode!=='paused'
- const type=detail.inhibitory?'reduces':'raises'
- const sourceRole=detail.sensory?'Part of the shared token input pattern.':cell>=160?'Added as the circuit grew.':'Part of the original recurrent network.'
- const influence=(link,action)=>link?'Neuron #'+link.id+' supplies its strongest '+action+' signal ('+link.weight.toFixed(3)+').':''
+ const lead=excitatory[0],brake=inhibitory[0]
+ const targets=[...new Set(links.map(l=>l.id))]
+ const names=detail.words.map(w=>'“'+w+'”')
+ const list=items=>items.length<2?items.join(''):items.slice(0,-1).join(', ')+' and '+items.at(-1)
+ const intro=detail.sensory
+  ?names.length?'Words like '+list(names)+' send a signal here. Each word also reaches other cells.':'This cell receives part of the pattern for incoming words. I haven’t recorded an example for it yet.'
+  :lead?'This cell listens to other cells. The strongest push comes from #'+lead.id+'.':'This cell listens to the network’s background activity.'
+ const push=detail.sensory&&lead?'#'+lead.id+' gives it the strongest push.':''
+ const stop=brake?'#'+brake.id+' is the strongest brake.':'No other cell currently sends it a braking signal.'
+ const active=!live?'The simulation is paused.':net.a[cell]>=1?'It has fired recently.':net.a[cell]>0.05?'Its last burst is fading.':'It’s quiet right now.'
+ const output='When enough signals build up, it fires. That makes '+list(targets.slice(0,3).map(id=>'#'+id))+' '+(detail.inhibitory?'less':'more')+' likely to fire. Its strongest link goes to #'+targets[0]+'.'
  setText($('cellRole'),'#'+cell+' · '+detail.role+' · '+(live?'Running':'Paused'))
- setText($('purpose'),[sourceRole,'When it fires, it '+type+' input current in '+new Set(links.map(link=>link.id)).size+' target cells. Its strongest output goes to #'+links[0].id+' at weight '+links[0].weight.toFixed(3)+'.',influence(excitatory[0],'excitatory'),influence(inhibitory[0],'inhibitory')].filter(Boolean).join(' '))
- setText($('wiring'),excitatory.length+' excitatory inputs · '+inhibitory.length+' inhibitory inputs · '+links.length+' outgoing synapses · activity '+net.a[cell].toFixed(3))
- const words=detail.words.length?'Input examples from the neural vocabulary: '+detail.words.join(', ')+'. ':detail.sensory?'No matching neural vocabulary yet. ':''
- setText($('connections'),words+'This cell feeds signal '+detail.channel+' in the word predictor, shared by '+detail.shared+' cells including this one. No individual word meaning has been established. The chat decoder runs separately.\n\nOutgoing weights\n'+links.map(l=>'#'+l.id+'  '+(detail.inhibitory?'−':'+')+l.weight.toFixed(3)).join('   ·   '))
+ setText($('purpose'),[intro,push,stop,output].filter(Boolean).join(' '))
+ setText($('wiring'),active+' '+new Set(incoming.map(l=>l.id)).size+' cells feed into it. It reaches '+targets.length+' others.')
+ setText($('connections'),'This cell helps predict the next word. It shares signal '+detail.channel+' with '+(detail.shared-1)+' other cells. A single cell doesn’t choose a chat reply or control a feeling.\n\nLink strengths\n'+links.map(l=>'#'+l.id+'  '+(detail.inhibitory?'−':'+')+l.weight.toFixed(3)).join('   ·   '))
  setText($('eventName'),operation?.kind||'No chat operation yet')
  setText($('evidence'),operation?.labels.join('\n')||'')
 }
@@ -203,6 +210,34 @@ if(chatLens)chatLens.hidden=true
 
 // Attach a replayable demonstration to this reply only. History restores
 // text without starting old animations again.
+// The icon plays expressions locally. Only the fixed paths below are used.
+const expressionsUI={
+ cry:['M12 34Q24 21 36 34','M8 13L17 16M31 16L40 13'],
+ smile:['M12 27Q24 40 36 27','M10 16h4M34 16h4'],
+ laugh:['M12 25Q24 45 36 25Z','M8 17Q13 8 18 17M30 17Q35 8 40 17'],
+ frown:['M12 34Q24 21 36 34','M9 17h5M34 17h5'],
+ tremble:['M13 31l5 -4 6 5 6 -5 5 4','M12 14v5M36 14v5'],
+ blush:['M18 29Q24 35 30 29','M8 17h8M32 17h8'],
+ sigh:['M17 30h14','M8 17h8M32 17h8'],
+ cheer:['M11 25Q24 46 37 25Z','M8 18Q13 6 18 18M30 18Q35 6 40 18'],
+ glare:['M15 32Q24 27 33 32','M8 12L18 18M30 18L40 12']
+}
+function faceFor(step){
+ const face=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ face.setAttribute('viewBox','0 0 48 48')
+ face.setAttribute('width',48);face.setAttribute('height',48)
+ face.setAttribute('aria-label',step)
+ face.innerHTML='<circle cx="24" cy="24" r="23" fill="#262636" stroke="#aaa5df"/><path d="'+expressionsUI[step].join(' ')+'" fill="none" stroke="#eeeaff" stroke-width="3" stroke-linecap="round"/>'
+ if(step==='cry'||step==='blush'){
+  const drops=document.createElementNS(face.namespaceURI,'path')
+  drops.setAttribute('d',step==='cry'?'M10 21v6M38 21v6':'M8 23h6M34 23h6')
+  drops.setAttribute('stroke',step==='cry'?'#78caff':'#f594bc')
+  drops.setAttribute('stroke-width','4');drops.setAttribute('stroke-linecap','round')
+  face.append(drops)
+  if(step==='cry')drops.animate([{transform:'translateY(0)'},{transform:'translateY(14px)',opacity:0}],{duration:600,iterations:2})
+ }
+ return face
+}
 function showMotion(steps){
  const host=$('messages').lastElementChild
  if(!host?.classList.contains('organism'))return
@@ -220,6 +255,14 @@ function showMotion(steps){
   try{
    for(const step of steps){
     if(!button.isConnected)break
+    if(Object.hasOwn(expressionsUI,step)){
+     const face=faceFor(step)
+     button.firstChild.replaceWith(face)
+     const wave=step==='laugh'||step==='cheer'||step==='tremble'
+     await face.animate([{transform:'translateY(0)'},{transform:'translateY('+(wave?-5:3)+'px)'},{transform:'translateY(0)'}],{duration:wave?300:1200,iterations:wave?4:1}).finished
+     continue
+    }
+    if(button.firstChild!==icon)button.firstChild.replaceWith(icon)
     const frames=[]
     for(let i=0;i<=32;i++){
      const t=i/32,air=4*t*(1-t),wave=Math.sin(t*Math.PI*4)

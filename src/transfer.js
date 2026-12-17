@@ -139,7 +139,7 @@ async function integrate(text){
   }
   markRoute('explicit-research')}
  else for(const [stage,fn] of [
-   ['action-plan',()=>actionTurn(original)],['source-cache',()=>cachedResearch(text)],['recent-conversation',()=>recallTurn(original)],
+   ['expression',()=>emotionalTurn(original)],['reaction',()=>reactionTurn(original)],['action-plan',()=>actionTurn(original)],['source-cache',()=>cachedResearch(text)],['recent-conversation',()=>recallTurn(original)],
    ['conversation-repair',()=>repairConversation(original)],
    ['speech-act',()=>conversationalAct(original)],
    ['learned-logic',()=>reasonTurn(text)],
@@ -227,6 +227,8 @@ function recallTurn(text){
  }
 }
 function interpretTurn(text){
+ const causal=text.match(/^([a-z][a-z -]*s) (?:cause|lead to) ([a-z][a-z -]*[.!]?)$/i)
+ if(causal&&!/^(?:does|can|what|why|how|if|do|when|could|who) /i.test(text))return causal[1]+' causes '+causal[2]
  const q=normSpace(text).replace(/[?!.]+$/,'')
  const math=q.replace(/^(?:what(?:'s|s| is)|how much is|calculate|solve|can you (?:calculate|solve))\s+/,'')
   .replace(/\bplus\b/g,'+').replace(/\bminus\b/g,'-').replace(/\b(?:times|multiplied by)\b|×/g,'*')

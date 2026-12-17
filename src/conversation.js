@@ -154,6 +154,15 @@ function naturalTurn(raw){
   const entities=[...new Set(entries.flatMap(entry=>[entry.fact,entry.conclusion,...(entry.premises||[])].flatMap(atom=>atom?.args||[])))].filter(arg=>!arg.startsWith('?'))
   // Keep each condition on the same candidate. An omitted modal in
   // "who can inspect and release" carries over to the second verb.
+  const assign=text.match(/^(?:assign|allocate|match) (.+?) to (.+?)(?:[, ]+one (?:person )?per (?:job|task)|[, ]+one each)?$/)
+  if(assign){
+    const split=s=>s.split(/,\s*(?:and )?|\s+and\s+/)
+    const people=[...new Set(split(assign[1]).map(nounTerm))]
+    const jobs=split(assign[2]).map(label=>parseClause('who can '+label,{entities},true))
+    if(!jobs.length||jobs.length>32||people.length>32||jobs.some(job=>!job||job.args[0]!=='?answer'))
+      return {kind:'unknown',text:'Give me a list of people and up to 32 tasks, each starting with a verb.'}
+    return solveLogic(null,[],{jobs,people,render:renderClause})
+  }
   const selection=text.match(/^(?:who|which (?:people|person|of them)) (.+)$/)
   if(selection){
     const parts=selection[1].split(/,? (?:and|but) /)

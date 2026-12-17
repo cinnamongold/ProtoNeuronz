@@ -2,7 +2,7 @@
 
 An experiment in growing an artificial brain from scratch, inspired by [R74n's ProtoCog](https://r74n.com/mini/protocog).
 
-## v0.8.7
+## v0.8.8
 
 Teach a visual routine with “When I say comet, jump then spin twice.” Try “comet”, “do that again”, “what moves do you know?” or “forget comet”. Up to 64 routines of 12 moves each are stored locally. Animations use the PNZ icon and respect reduced motion. Retrieved articles can inform follow-up answers. Only user messages can define routines.
 
@@ -213,3 +213,11 @@ Send each line as its own message. Names and predicates are terms you define.
 PNZ joins rules on shared variables, includes relevant facts from ordinary chat, and exposes supporting steps. The scenario reports both sides because the supplied rules conflict. Hypotheses are temporary. Use `forget logic:` followed by the original statement to remove it. The engine stores 256 entries and stops searches that exhaust its work budget. Open-ended dialogue still uses the small native decoder.
 
 Run `node tests/reasoning.mjs` to check novel staffing instances, recursive handoffs, shared-variable constraints, conflicts, evidence removal, and hypothetical isolation.
+
+### Expressions and connected reasoning in 0.8.8
+
+Try “When I say “rainfall” do a front flip and begin crying” with double quotes around the trigger or no quotes. Say the trigger, ask “How are you feeling?” and try “Change it to jump then smile.” Expressions are simulated for a few turns. They do not measure consciousness or a biological emotion center.
+
+Teach “fog causes delays”, “delays cause cancellations” and “cancellations make me feel anxious”. Ask “How might I feel if fog happens?” Reactions depend on the person and the reported links. Contradictions are flagged.
+
+For distinct assignments, teach who can do each task directly with “remember that” or with conditional rules. Try “Assign Ada, Bea and Cam to drive the van, call dispatch and lead the crew, one each.” Only supported, undisputed matches are eligible. Ask “why?” for the candidate lists. This is a limited grammar. The 20 renamed trials in tests/affect.mjs exercise one constraint pattern and do not establish general model parity.
