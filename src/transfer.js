@@ -170,6 +170,12 @@ async function integrate(text){
   else if(publicTopics.has(topic)&&!researchAllowed)result={...replyGap(original),offline:true};
  }
  result=groundConversation(original,result)
+ const example=result.kind==='conflict'&&language.pairs.some(p=>result.text?.includes(p.q+' → '+p.a))||['exact','equivalent'].includes(result.origin)||language.pairs.some(p=>p.q===canonicalPair(original)&&p.a===result.text)
+ if(result.gap||result.kind==='unknown'||example||result.kind==='conversation'||result.origin==='analogy'){
+  const generated=seededResponse(original,priorTurn(chat.length-1))
+  if(generated){result=generated;language.pending='';intentCandidate=null}
+  else if(example||result.origin==='analogy'&&said.has(signature(result.text)))result=replyGap(original)
+ }
  if(result.facts?.length===1&&result.kind==='teaching'&&result.facts[0].rel==='name'&&result.facts[0].subject!=='@user')language.topic=result.facts[0].value
  if(result.episodes)trace=result.episodes
  else if(result.kind==='tool'&&result.verified)trace=[text+' → '+result.text]
