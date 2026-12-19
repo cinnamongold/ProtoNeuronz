@@ -2,6 +2,10 @@
 
 An experiment in growing an artificial brain from scratch, inspired by [R74n's ProtoCog](https://r74n.com/mini/protocog).
 
+## v0.8.13
+
+Double-tap a reply (or focus it and press Enter) to replace it and save an exact association in this browser. Optionally restrict it to the preceding user message. Brain exports include corrections. During active simulation, teaching stimulates the circuit and delivers reward. For otherwise unanswered prompts, PNZ compares firing patterns, shared words and recent context with corrected examples. Uncertain matches stay open for teaching. Guesses reuse an example and have a visible label.
+
 ## v0.8.12
 
 Open + → Fast learning or use the neuron map. Each run trains in short worker batches for up to 1,200 trials. Closing the panel keeps partial progress. Background simulation stays at its previous setting. The six controls and their displacements on a ring are randomized per brain. A new softmax readout sees only spiking traces, learns single displacements from observed outcomes and feeds back a reward. The test sums two predicted displacements modulo six using a programmed composition rule. It checks all 36 pairs without learning, restoring the engine after each evaluation. A second score runs the trained readout against the pre-run state. Similar scores mean the task provides little evidence that growth helped. This comparison includes activity and random state differences too.

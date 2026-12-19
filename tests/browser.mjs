@@ -112,7 +112,7 @@ try{
  }
  await host.close()
  console.log('Resizable embedded viewport passed at five sizes')
- const filename=resolve(root,'ProtoNeuronz-0.8.12.html')
+ const filename=resolve(root,'ProtoNeuronz-0.8.13.html')
  execFileSync(process.execPath,['scripts/portable.mjs',filename],{cwd:root})
  const local=await browser.newPage()
  await local.goto(pathToFileURL(filename).href)
@@ -126,6 +126,13 @@ try{
  await local.waitForFunction(()=>document.querySelector('#fastStatus').textContent==='Complete')
  assert.match(await local.innerText('#fastControl'),/36/)
  await local.screenshot({path:'pnz-learning.png'})
+ await local.locator("#fastSheet [data-close]").click()
+ await local.fill("#text","whats up")
+ await local.click("#send")
+ await local.locator("#messages .organism.correctable").last().dblclick()
+ await local.fill("#replacement","test correction")
+ await local.click("#lockReply")
+ await local.locator("#messages .locked").filter({hasText:"test correction"}).waitFor()
  await local.close()
  console.log('Portable build opened locally and computed 108')
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
