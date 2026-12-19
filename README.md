@@ -2,6 +2,12 @@
 
 An experiment in growing an artificial brain from scratch, inspired by [R74n's ProtoCog](https://r74n.com/mini/protocog).
 
+## v0.8.14
+
+Use **+ → Response seeds** to add message → reply examples, one exchange per line and a blank line between conversations. Double-tap a reply to teach by correction. Old locks now count as examples. Shared words, firing patterns, prior turns and learned word transitions weight new combinations. The displayed count measures support, not probability of correctness.
+
+The generator excludes training replies and previous outputs across reloads and backups, ignoring case and punctuation. Once combinations run out, it asks for more examples. Calculations, evidence, explicit quotations and system notices can repeat.
+
 ## v0.8.13
 
 Double-tap a reply (or focus it and press Enter) to replace it and save an exact association in this browser. Optionally restrict it to the preceding user message. Brain exports include corrections. During active simulation, teaching stimulates the circuit and delivers reward. For otherwise unanswered prompts, PNZ compares firing patterns, shared words and recent context with corrected examples. Uncertain matches stay open for teaching. Guesses reuse an example and have a visible label.
