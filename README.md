@@ -2,6 +2,12 @@
 
 An experiment in growing an artificial brain from scratch, inspired by [R74n's ProtoCog](https://r74n.com/mini/protocog).
 
+## v0.8.12
+
+Open + → Fast learning or use the neuron map. Each run trains in short worker batches for up to 1,200 trials. Closing the panel keeps partial progress. Background simulation stays at its previous setting. The six controls and their displacements on a ring are randomized per brain. A new softmax readout sees only spiking traces, learns single displacements from observed outcomes and feeds back a reward. The test sums two predicted displacements modulo six using a programmed composition rule. It checks all 36 pairs without learning, restoring the engine after each evaluation. A second score runs the trained readout against the pre-run state. Similar scores mean the task provides little evidence that growth helped. This comparison includes activity and random state differences too.
+
+The old engine still makes probabilistic births under stimulation, up to the configured cap. Each birth allocates 12 outgoing synapses. Rewiring counts existing slots whose targets differ from the start. Local user messages or supplied lines train the existing token predictor separately. Each line uses up to 64 tokens. Vocabulary, weights, random world and trials persist in brain backups. Practice text can enter the saved vocabulary. No external model, supplied answers or chat scripts are used by this exercise. It does not teach open-ended conversation. Run node tests/fast-learning.mjs for the seeded worker and backup checks.
+
 ## v0.8.11
 
 PNZ now builds a local conversation graph from ordinary statements. Try “Nia collects postcards. Nia collects fossils.” Then say “I collect fossils.” It can spot the shared interest and ask about the missing link. A guess stays a question until you answer. Ask “What do we have in common?” or “What does Nia collect?” The conversation section in Memory shows the source statements.

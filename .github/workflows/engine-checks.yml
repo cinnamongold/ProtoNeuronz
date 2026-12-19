@@ -35,6 +35,7 @@ jobs:
       - run: node tests/context.mjs
       - run: node tests/diagnostics.mjs
       - run: node tests/circuit.mjs
+      - run: node tests/fast-learning.mjs
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo build --release --target wasm32-unknown-unknown
       - run: node tests/rust-compat.mjs
